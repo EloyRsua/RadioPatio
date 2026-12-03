@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.radiopatio.R
-import com.example.radiopatio.comunidad.Comunidad
+import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.ui.SelectorAvatarDiceBear
 
 data class DatosRegistroComunidad(

@@ -1,10 +1,11 @@
 package com.example.radiopatio.marketplace
 
 import android.util.Log
-import com.example.radiopatio.comunidad.subcoleccionComunidad
+import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.producto.ProductoDao
 import com.example.radiopatio.data.producto.ProductoEntidad
 import com.example.radiopatio.notificacion.NotificacionesHelper
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -25,6 +26,11 @@ class MercadilloRepository(
     private val productoDao: ProductoDao,
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
+
+    private fun coleccionProductos(comunidadId: String): CollectionReference =
+        db.collection(ComunidadRepository.COLECCION_COMUNIDADES)
+            .document(comunidadId)
+            .collection(COLECCION_PRODUCTOS)
 
     // 1. Observacion desde room
 
@@ -47,7 +53,7 @@ class MercadilloRepository(
             return
         }
 
-        val snapshot = db.subcoleccionComunidad(comunidadId, COLECCION_PRODUCTOS)
+        val snapshot = coleccionProductos(comunidadId)
             .get().await()
 
         val entidades = snapshot.documents.mapNotNull { doc ->
@@ -77,7 +83,7 @@ class MercadilloRepository(
         }
 
         return try {
-            val docRef = db.subcoleccionComunidad(comunidadId, COLECCION_PRODUCTOS).document()
+            val docRef = coleccionProductos(comunidadId).document()
             val fechaCreacion = System.currentTimeMillis()
             val ubicacionLimpia = producto.ubicacion.trim().ifBlank { "Mi portal" }
 
@@ -140,7 +146,7 @@ class MercadilloRepository(
         }
 
         return try {
-            db.subcoleccionComunidad(comunidadIdActual, COLECCION_PRODUCTOS)
+            coleccionProductos(comunidadIdActual)
                 .document(producto.id)
                 .delete()
                 .await()
@@ -231,7 +237,7 @@ class MercadilloRepository(
                 "compradorConfirmoRecepcion" to false
             )
 
-            db.subcoleccionComunidad(producto.comunidadId, COLECCION_PRODUCTOS)
+            coleccionProductos(producto.comunidadId)
                 .document(producto.id)
                 .update(updates)
                 .await()
@@ -269,7 +275,7 @@ class MercadilloRepository(
                 "estado" to nuevoEstado
             )
 
-            db.subcoleccionComunidad(producto.comunidadId, COLECCION_PRODUCTOS)
+            coleccionProductos(producto.comunidadId)
                 .document(producto.id)
                 .update(updates)
                 .await()
@@ -303,7 +309,7 @@ class MercadilloRepository(
                 updates["fechaDevolucion"] = sdf.format(Date(fechaLimiteDevolucion))
             }
 
-            db.subcoleccionComunidad(producto.comunidadId, COLECCION_PRODUCTOS)
+            coleccionProductos(producto.comunidadId)
                 .document(producto.id)
                 .update(updates)
                 .await()
@@ -330,7 +336,7 @@ class MercadilloRepository(
                 "motivoConflicto" to motivo
             )
 
-            db.subcoleccionComunidad(producto.comunidadId, COLECCION_PRODUCTOS)
+            coleccionProductos(producto.comunidadId)
                 .document(producto.id)
                 .update(updates)
                 .await()
@@ -352,7 +358,7 @@ class MercadilloRepository(
         ) {
             try {
                 val nuevoEstado = if (producto.esParaComprar) EstadoProducto.VENDIDO else EstadoProducto.PRESTADO
-                db.subcoleccionComunidad(producto.comunidadId, COLECCION_PRODUCTOS)
+                coleccionProductos(producto.comunidadId)
                     .document(producto.id)
                     .update("estado", nuevoEstado.name)
                     .await()
@@ -376,7 +382,7 @@ class MercadilloRepository(
 
             // 1. Probar en subcolección de la comunidad si se conoce
             if (comIdEfectiva.isNotBlank()) {
-                val subDoc = db.subcoleccionComunidad(comIdEfectiva, COLECCION_PRODUCTOS)
+                val subDoc = coleccionProductos(comIdEfectiva)
                     .document(productoId)
                     .get()
                     .await()
@@ -414,7 +420,7 @@ class MercadilloRepository(
 
     private suspend fun obtenerDocRefProducto(comunidadId: String, productoId: String): DocumentReference {
         if (comunidadId.isNotBlank()) {
-            val candidate = db.subcoleccionComunidad(comunidadId, COLECCION_PRODUCTOS).document(productoId)
+            val candidate = coleccionProductos(comunidadId).document(productoId)
             val snap = try { candidate.get().await() } catch (e: Exception) { null }
             if (snap != null && snap.exists()) return candidate
         }

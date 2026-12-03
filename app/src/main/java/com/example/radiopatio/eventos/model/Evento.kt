@@ -1,4 +1,4 @@
-package com.example.radiopatio.eventos
+package com.example.radiopatio.eventos.model
 
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDate

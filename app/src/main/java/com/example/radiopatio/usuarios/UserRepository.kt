@@ -2,8 +2,8 @@ package com.example.radiopatio.usuarios
 
 import android.net.Uri
 import android.util.Log
-import com.example.radiopatio.comunidad.Comunidad
-import com.example.radiopatio.comunidad.ComunidadRepository
+import com.example.radiopatio.comunidad.model.Comunidad
+import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.informacionUsuario.ROL_ADMINISTRADOR_FINCAS
 import com.example.radiopatio.informacionUsuario.ROL_VECINO
 import com.example.radiopatio.informacionUsuario.Usuario

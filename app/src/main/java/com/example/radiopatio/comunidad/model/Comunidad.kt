@@ -1,4 +1,4 @@
-package com.example.radiopatio.comunidad
+package com.example.radiopatio.comunidad.model
 
 import java.security.MessageDigest
 import java.security.SecureRandom

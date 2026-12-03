@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.radiopatio.comunidad.ComunidadRepository
+import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.ui.SelectorAvatarDiceBear
 import com.example.radiopatio.ui.theme.AzulPrincipal
 import com.example.radiopatio.ui.theme.RadioPatioTheme

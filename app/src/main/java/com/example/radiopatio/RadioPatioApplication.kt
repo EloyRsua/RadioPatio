@@ -2,8 +2,9 @@ package com.example.radiopatio
 
 import android.app.Application
 import androidx.room.Room
-import com.example.radiopatio.comunidad.ComunidadRepository
+import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.RadioPatioDatabase
+import com.example.radiopatio.eventos.data.CalendarioRepository
 import com.example.radiopatio.marketplace.MercadilloRepository
 import com.example.radiopatio.usuarios.UserRepository
 
@@ -29,5 +30,9 @@ class RadioPatioApplication : Application() {
 
     val comunidadRepository: ComunidadRepository by lazy {
         ComunidadRepository()
+    }
+
+    val calendarioRepository: CalendarioRepository by lazy {
+        CalendarioRepository()
     }
 }

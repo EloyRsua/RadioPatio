@@ -1,15 +1,17 @@
-package com.example.radiopatio.comunidad
+package com.example.radiopatio.comunidad.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.radiopatio.informacionUsuario.ROL_VECINO
+import com.example.radiopatio.comunidad.data.ComunidadRepository
+import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.informacionUsuario.Usuario
 import com.example.radiopatio.usuarios.UserRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
@@ -45,6 +47,7 @@ data class BuscadorComunidadesUiState(
             usuarioActual?.esAdministradorFincas == true
         }
     }
+
     val tiposDisponibles: List<String>
         get() = listOf("Todos") + Comunidad.TIPOS_COMUNIDAD
 
@@ -187,8 +190,8 @@ private fun puntuarRelevancia(
 }
 
 class BuscadorComunidadesViewModelFactory(
-    private val comunidadRepository: ComunidadRepository = ComunidadRepository(),
-    private val userRepository: UserRepository = UserRepository()
+    private val comunidadRepository: ComunidadRepository,
+    private val userRepository: UserRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -200,12 +203,12 @@ class BuscadorComunidadesViewModelFactory(
 }
 
 class BuscadorComunidadesViewModel(
-    private val comunidadRepository: ComunidadRepository = ComunidadRepository(),
-    private val userRepository: UserRepository = UserRepository()
+    private val comunidadRepository: ComunidadRepository,
+    private val userRepository: UserRepository
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(BuscadorComunidadesUiState())
-        private set
+    private val _uiState = MutableStateFlow(BuscadorComunidadesUiState())
+    val uiState: StateFlow<BuscadorComunidadesUiState> = _uiState.asStateFlow()
 
     init {
         observarComunidadesYUsuario()
@@ -219,66 +222,72 @@ class BuscadorComunidadesViewModel(
             ) { comunidades, usuario ->
                 Pair(comunidades, usuario)
             }.collect { (comunidades, usuario) ->
-                uiState = uiState.copy(
-                    comunidadesTotales = comunidades,
-                    usuarioActual = usuario,
-                    comunidadActualId = usuario?.comunidadId.orEmpty(),
-                    cargando = false
-                )
+                _uiState.update { actual ->
+                    actual.copy(
+                        comunidadesTotales = comunidades,
+                        usuarioActual = usuario,
+                        comunidadActualId = usuario?.comunidadId.orEmpty(),
+                        cargando = false
+                    )
+                }
             }
         }
     }
 
     fun onTextoBusquedaChange(nuevoTexto: String) {
-        uiState = uiState.copy(textoBusqueda = nuevoTexto)
+        _uiState.update { it.copy(textoBusqueda = nuevoTexto) }
     }
 
     fun onTipoSeleccionadoChange(tipo: String) {
-        uiState = uiState.copy(tipoSeleccionado = tipo)
+        _uiState.update { it.copy(tipoSeleccionado = tipo) }
     }
 
     fun onCiudadSeleccionadaChange(ciudad: String) {
-        uiState = uiState.copy(ciudadSeleccionada = ciudad)
+        _uiState.update { it.copy(ciudadSeleccionada = ciudad) }
     }
 
     fun onOrdenSeleccionadoChange(orden: OrdenComunidad) {
-        uiState = uiState.copy(ordenSeleccionado = orden)
+        _uiState.update { it.copy(ordenSeleccionado = orden) }
     }
 
     fun onLimpiarFiltros() {
-        uiState = uiState.copy(
-            textoBusqueda = "",
-            tipoSeleccionado = "Todos",
-            ciudadSeleccionada = "Todas",
-            ordenSeleccionado = OrdenComunidad.RELEVANCIA
-        )
+        _uiState.update {
+            it.copy(
+                textoBusqueda = "",
+                tipoSeleccionado = "Todos",
+                ciudadSeleccionada = "Todas",
+                ordenSeleccionado = OrdenComunidad.RELEVANCIA
+            )
+        }
     }
 
     fun onLimpiarError() {
-        uiState = uiState.copy(errorMensaje = null)
+        _uiState.update { it.copy(errorMensaje = null) }
     }
 
     fun onLimpiarMensajeExito() {
-        uiState = uiState.copy(mensajeExito = null)
+        _uiState.update { it.copy(mensajeExito = null) }
     }
 
     fun onUnirseAComunidad(comunidad: Comunidad, onExito: () -> Unit) {
-        val usuario = uiState.usuarioActual
+        val usuario = _uiState.value.usuarioActual
         viewModelScope.launch {
-            uiState = uiState.copy(procesando = true, errorMensaje = null, mensajeExito = null)
+            _uiState.update { it.copy(procesando = true, errorMensaje = null, mensajeExito = null) }
 
             if (usuario?.esAdministradorFincas == true) {
                 if (usuario.perteneceAComunidad(comunidad.id) || comunidad.administradorUid == usuario.uid) {
                     val cambio = userRepository.cambiarComunidadActivaAdministrador(comunidad)
                     if (cambio.isSuccess) {
-                        uiState = uiState.copy(procesando = false)
+                        _uiState.update { it.copy(procesando = false) }
                         onExito()
                     } else {
-                        uiState = uiState.copy(
-                            procesando = false,
-                            errorMensaje = cambio.exceptionOrNull()?.localizedMessage
-                                ?: "No se pudo cambiar a la comunidad seleccionada."
-                        )
+                        _uiState.update {
+                            it.copy(
+                                procesando = false,
+                                errorMensaje = cambio.exceptionOrNull()?.localizedMessage
+                                    ?: "No se pudo cambiar a la comunidad seleccionada."
+                            )
+                        }
                     }
                     return@launch
                 }
@@ -286,36 +295,40 @@ class BuscadorComunidadesViewModel(
                 if (comunidad.administradorUid.isBlank()) {
                     val union = userRepository.unirseComoAdministradorAComunidadSinAdmin(comunidad.id)
                     if (union.isSuccess) {
-                        uiState = uiState.copy(procesando = false)
+                        _uiState.update { it.copy(procesando = false) }
                         onExito()
                     } else {
-                        uiState = uiState.copy(
-                            procesando = false,
-                            errorMensaje = union.exceptionOrNull()?.localizedMessage
-                                ?: "No se pudo asignar la administración."
-                        )
+                        _uiState.update {
+                            it.copy(
+                                procesando = false,
+                                errorMensaje = union.exceptionOrNull()?.localizedMessage
+                                    ?: "No se pudo asignar la administración."
+                            )
+                        }
                     }
                     return@launch
                 }
 
                 val solicitud = comunidadRepository.solicitarTraspasoAdmin(comunidad.id, usuario)
-                uiState = if (solicitud.isSuccess) {
-                    uiState.copy(
-                        procesando = false,
-                        mensajeExito = "Solicitud enviada al administrador de ${comunidad.nombre}. Podrás acceder cuando acepte el traspaso."
-                    )
-                } else {
-                    uiState.copy(
-                        procesando = false,
-                        errorMensaje = solicitud.exceptionOrNull()?.localizedMessage
-                            ?: "No se pudo enviar la solicitud de administración."
-                    )
+                _uiState.update {
+                    if (solicitud.isSuccess) {
+                        it.copy(
+                            procesando = false,
+                            mensajeExito = "Solicitud enviada al administrador de ${comunidad.nombre}. Podrás acceder cuando acepte el traspaso."
+                        )
+                    } else {
+                        it.copy(
+                            procesando = false,
+                            errorMensaje = solicitud.exceptionOrNull()?.localizedMessage
+                                ?: "No se pudo enviar la solicitud de administración."
+                        )
+                    }
                 }
                 return@launch
             }
 
             if (usuario != null && usuario.perteneceAComunidad(comunidad.id)) {
-                uiState = uiState.copy(procesando = false)
+                _uiState.update { it.copy(procesando = false) }
                 onExito()
                 return@launch
             }
@@ -330,7 +343,7 @@ class BuscadorComunidadesViewModel(
         onEnviada: () -> Unit = {}
     ) {
         viewModelScope.launch {
-            uiState = uiState.copy(procesando = true, errorMensaje = null, mensajeExito = null)
+            _uiState.update { it.copy(procesando = true, errorMensaje = null, mensajeExito = null) }
             val exito = onSolicitarIngresoVecinoInternal(comunidad, viviendaIndicada)
             if (exito) {
                 onEnviada()
@@ -342,19 +355,23 @@ class BuscadorComunidadesViewModel(
         comunidad: Comunidad,
         viviendaIndicada: String
     ): Boolean {
-        val usuario = uiState.usuarioActual
+        val usuario = _uiState.value.usuarioActual
         if (usuario == null || usuario.uid.isBlank()) {
-            uiState = uiState.copy(
-                procesando = false,
-                errorMensaje = "Debes iniciar sesión para solicitar el ingreso."
-            )
+            _uiState.update {
+                it.copy(
+                    procesando = false,
+                    errorMensaje = "Debes iniciar sesión para solicitar el ingreso."
+                )
+            }
             return false
         }
         if (usuario.esAdministradorFincas) {
-            uiState = uiState.copy(
-                procesando = false,
-                errorMensaje = "Las cuentas de administrador usan solicitudes de traspaso."
-            )
+            _uiState.update {
+                it.copy(
+                    procesando = false,
+                    errorMensaje = "Las cuentas de administrador usan solicitudes de traspaso."
+                )
+            }
             return false
         }
 
@@ -364,17 +381,21 @@ class BuscadorComunidadesViewModel(
             viviendaIndicada = viviendaIndicada
         )
         return if (solicitud.isSuccess) {
-            uiState = uiState.copy(
-                procesando = false,
-                mensajeExito = "Solicitud enviada al administrador de ${comunidad.nombre}. No formarás parte hasta que la apruebe."
-            )
+            _uiState.update {
+                it.copy(
+                    procesando = false,
+                    mensajeExito = "Solicitud enviada al administrador de ${comunidad.nombre}. No formarás parte hasta que la apruebe."
+                )
+            }
             true
         } else {
-            uiState = uiState.copy(
-                procesando = false,
-                errorMensaje = solicitud.exceptionOrNull()?.localizedMessage
-                    ?: "No se pudo enviar la solicitud de ingreso."
-            )
+            _uiState.update {
+                it.copy(
+                    procesando = false,
+                    errorMensaje = solicitud.exceptionOrNull()?.localizedMessage
+                        ?: "No se pudo enviar la solicitud de ingreso."
+                )
+            }
             false
         }
     }
@@ -389,16 +410,16 @@ class BuscadorComunidadesViewModel(
         descripcion: String,
         onExito: () -> Unit
     ) {
-        val usuario = uiState.usuarioActual
+        val usuario = _uiState.value.usuarioActual
         if (usuario?.esAdministradorFincas != true) {
-            uiState = uiState.copy(
-                errorMensaje = "Solo los administradores de fincas pueden crear comunidades."
-            )
+            _uiState.update {
+                it.copy(errorMensaje = "Solo los administradores de fincas pueden crear comunidades.")
+            }
             return
         }
 
         viewModelScope.launch {
-            uiState = uiState.copy(procesando = true, errorMensaje = null)
+            _uiState.update { it.copy(procesando = true, errorMensaje = null) }
             val uid = usuario.uid.ifBlank { userRepository.getCurrentUserData().getOrNull()?.uid.orEmpty() }
             val creacion = comunidadRepository.crearComunidad(
                 nombre = nombre,
@@ -415,22 +436,25 @@ class BuscadorComunidadesViewModel(
             creacion.onSuccess { nuevaComunidad ->
                 val asignacion = userRepository.asignarComunidadCreadaAdministrador(nuevaComunidad)
                 if (asignacion.isSuccess) {
-                    uiState = uiState.copy(procesando = false)
+                    _uiState.update { it.copy(procesando = false) }
                     onExito()
                 } else {
-                    uiState = uiState.copy(
-                        procesando = false,
-                        errorMensaje = asignacion.exceptionOrNull()?.localizedMessage
-                            ?: "Comunidad creada, pero no se pudo asignar al administrador."
-                    )
+                    _uiState.update {
+                        it.copy(
+                            procesando = false,
+                            errorMensaje = asignacion.exceptionOrNull()?.localizedMessage
+                                ?: "Comunidad creada, pero no se pudo asignar al administrador."
+                        )
+                    }
                 }
             }.onFailure { error ->
-                uiState = uiState.copy(
-                    procesando = false,
-                    errorMensaje = error.localizedMessage ?: "No se pudo crear la comunidad."
-                )
+                _uiState.update {
+                    it.copy(
+                        procesando = false,
+                        errorMensaje = error.localizedMessage ?: "No se pudo crear la comunidad."
+                    )
+                }
             }
         }
     }
 }
-
