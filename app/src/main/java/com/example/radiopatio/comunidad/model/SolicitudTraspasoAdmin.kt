@@ -1,4 +1,4 @@
-package com.example.radiopatio.comunidad
+package com.example.radiopatio.comunidad.model
 
 /**
  * Solicitud de traspaso de administración de fincas sobre una comunidad existente.

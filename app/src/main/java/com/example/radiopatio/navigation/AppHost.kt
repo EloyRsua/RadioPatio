@@ -17,11 +17,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.example.radiopatio.RadioPatioApplication
-import com.example.radiopatio.comunidad.BuscadorComunidadesScreen
-import com.example.radiopatio.comunidad.Comunidad
-import com.example.radiopatio.comunidad.ComunidadRepository
-import com.example.radiopatio.comunidad.CrearComunidadScreen
-import com.example.radiopatio.eventos.CalendarioEventosScreen
+import com.example.radiopatio.comunidad.ui.BuscadorComunidadesScreen
+import com.example.radiopatio.comunidad.model.Comunidad
+import com.example.radiopatio.comunidad.data.ComunidadRepository
+import com.example.radiopatio.comunidad.ui.CrearComunidadScreen
+import com.example.radiopatio.eventos.ui.CalendarioEventosScreen
 import com.example.radiopatio.informacionUsuario.PerfilUsuarioScreen
 import com.example.radiopatio.marketplace.CrearProductoScreen
 import com.example.radiopatio.marketplace.DetalleProductoScreen

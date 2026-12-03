@@ -1,4 +1,8 @@
-package com.example.radiopatio.comunidad
+package com.example.radiopatio.comunidad.data
+
+import com.example.radiopatio.comunidad.model.Comunidad
+import com.example.radiopatio.comunidad.model.SolicitudIngresoVecino
+import com.example.radiopatio.comunidad.model.SolicitudTraspasoAdmin
 
 import com.example.radiopatio.informacionUsuario.ROL_ADMINISTRADOR_FINCAS
 import com.example.radiopatio.informacionUsuario.ROL_PRESIDENTE

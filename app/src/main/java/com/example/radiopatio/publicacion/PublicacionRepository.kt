@@ -1,9 +1,9 @@
 package com.example.radiopatio.publicacion
 
 import android.util.Log
-import com.example.radiopatio.comunidad.migrarDocumentosRaizAComunidad
-import com.example.radiopatio.comunidad.subcoleccionComunidad
+import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.PublicacionEntidad
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -11,7 +11,6 @@ import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import com.example.radiopatio.notificacion.NotificacionesHelper
 
@@ -24,6 +23,11 @@ class PublicacionRepository {
 
     private val db: FirebaseFirestore
         get() = FirebaseFirestore.getInstance()
+
+    private fun coleccionPublicaciones(comunidadId: String): CollectionReference =
+        db.collection(ComunidadRepository.COLECCION_COMUNIDADES)
+            .document(comunidadId)
+            .collection(COLECCION_PUBLICACIONES)
 
     /**
      * Mapea un [DocumentSnapshot] de Firestore a [PublicacionEntidad].
@@ -68,13 +72,9 @@ class PublicacionRepository {
             return@callbackFlow
         }
 
-        launch {
-            db.migrarDocumentosRaizAComunidad(comunidadId, COLECCION_PUBLICACIONES)
-        }
-
         var listener: ListenerRegistration? = null
         var emitioAlMenosUnaVez = false
-        val subcoleccionRef = db.subcoleccionComunidad(comunidadId, COLECCION_PUBLICACIONES)
+        val subcoleccionRef = coleccionPublicaciones(comunidadId)
         Log.i("PublicacionRepository", "Suscribiendo listener a ${subcoleccionRef.path}")
 
         try {
@@ -138,7 +138,7 @@ class PublicacionRepository {
         }
 
         return try {
-            val docRef = db.subcoleccionComunidad(comunidadId, COLECCION_PUBLICACIONES).document()
+            val docRef = coleccionPublicaciones(comunidadId).document()
             val timestamp = System.currentTimeMillis()
             val entidad = PublicacionEntidad(
                 firestoreId = docRef.id,
@@ -189,7 +189,7 @@ class PublicacionRepository {
 
         return try {
             if (publicacion.firestoreId.isNotBlank()) {
-                db.subcoleccionComunidad(comunidadIdActual, COLECCION_PUBLICACIONES)
+                coleccionPublicaciones(comunidadIdActual)
                     .document(publicacion.firestoreId)
                     .delete()
                     .await()
@@ -214,7 +214,7 @@ class PublicacionRepository {
         }
 
         return try {
-            val docRef = db.subcoleccionComunidad(comunidadId, COLECCION_PUBLICACIONES)
+            val docRef = coleccionPublicaciones(comunidadId)
                 .document(publicacionFirestoreId)
 
             val snapshot = docRef.get().await()

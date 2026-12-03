@@ -1,8 +1,10 @@
-package com.example.radiopatio.eventos
+package com.example.radiopatio.eventos.data
 
 import android.util.Log
-import com.example.radiopatio.comunidad.migrarDocumentosRaizAComunidad
-import com.example.radiopatio.comunidad.subcoleccionComunidad
+import com.example.radiopatio.comunidad.data.ComunidadRepository
+import com.example.radiopatio.eventos.model.CategoriaEvento
+import com.example.radiopatio.eventos.model.Evento
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -10,7 +12,6 @@ import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
 
@@ -23,6 +24,11 @@ class CalendarioRepository {
 
     private val db: FirebaseFirestore
         get() = FirebaseFirestore.getInstance()
+
+    private fun coleccionEventos(comunidadId: String): CollectionReference =
+        db.collection(ComunidadRepository.COLECCION_COMUNIDADES)
+            .document(comunidadId)
+            .collection(COLECCION_EVENTOS)
 
     /**
      * Mapea un [DocumentSnapshot] de Firestore a [Evento].
@@ -91,13 +97,9 @@ class CalendarioRepository {
             return@callbackFlow
         }
 
-        launch {
-            db.migrarDocumentosRaizAComunidad(comunidadId, COLECCION_EVENTOS)
-        }
-
         var listener: ListenerRegistration? = null
         var emitioAlMenosUnaVez = false
-        val subcoleccionRef = db.subcoleccionComunidad(comunidadId, COLECCION_EVENTOS)
+        val subcoleccionRef = coleccionEventos(comunidadId)
         Log.i("CalendarioRepository", "Suscribiendo listener a ${subcoleccionRef.path}")
 
         try {
@@ -157,7 +159,7 @@ class CalendarioRepository {
         }
 
         return try {
-            val docRef = db.subcoleccionComunidad(comunidadId, COLECCION_EVENTOS).document()
+            val docRef = coleccionEventos(comunidadId).document()
             val asistentesIniciales = if (creadorUid.isNotBlank()) listOf(creadorUid) else emptyList()
             val eventoCreado = evento.copy(
                 id = docRef.id,
@@ -211,7 +213,7 @@ class CalendarioRepository {
         }
 
         return try {
-            val docRef = db.subcoleccionComunidad(comunidadIdActual, COLECCION_EVENTOS).document(evento.id)
+            val docRef = coleccionEventos(comunidadIdActual).document(evento.id)
             val op = if (evento.asistiendoUsuario) {
                 FieldValue.arrayRemove(uid)
             } else {
@@ -241,7 +243,7 @@ class CalendarioRepository {
         }
 
         return try {
-            val docRef = db.subcoleccionComunidad(comunidadIdActual, COLECCION_EVENTOS).document(evento.id)
+            val docRef = coleccionEventos(comunidadIdActual).document(evento.id)
             val op = if (evento.recordatorioActivado) {
                 FieldValue.arrayRemove(uid)
             } else {

@@ -83,9 +83,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.radiopatio.comunidad.Comunidad
-import com.example.radiopatio.comunidad.SolicitudIngresoVecino
-import com.example.radiopatio.comunidad.SolicitudTraspasoAdmin
+import com.example.radiopatio.comunidad.model.Comunidad
+import com.example.radiopatio.comunidad.model.SolicitudIngresoVecino
+import com.example.radiopatio.comunidad.model.SolicitudTraspasoAdmin
 import com.example.radiopatio.informacionUsuario.Usuario
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 

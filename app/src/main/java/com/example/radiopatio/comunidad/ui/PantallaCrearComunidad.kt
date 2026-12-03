@@ -1,4 +1,4 @@
-package com.example.radiopatio.comunidad
+package com.example.radiopatio.comunidad.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,16 +32,21 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,15 +62,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.radiopatio.comunidad.model.Comunidad
+import com.example.radiopatio.comunidad.model.NuevaComunidadFormulario
+import com.example.radiopatio.comunidad.ui.components.ComunidadColores
 import com.example.radiopatio.ui.theme.RadioPatioTheme
-
-private val AzulPrincipal = Color(0xFF133E54)
-private val VerdeAccion = Color(0xFF389F82)
-private val VerdeOscuro = Color(0xFF0F8A5F)
-private val VerdeSuave = Color(0xFFEAF5EC)
-private val FondoPantalla = Color(0xFFF9FAFB)
-private val BordeSuave = Color(0xFFD0D7DE)
 
 /**
  * Pantalla completa para crear una nueva comunidad (Edificio o Urbanización).
@@ -80,9 +79,9 @@ fun CrearComunidadScreen(
     onVolver: () -> Unit,
     onNuevaComunidadEnRegistro: (NuevaComunidadFormulario) -> Unit = {},
     onComunidadCreada: () -> Unit = {},
-    viewModel: BuscadorComunidadesViewModel = viewModel(factory = BuscadorComunidadesViewModelFactory())
+    viewModel: BuscadorComunidadesViewModel = crearBuscadorComunidadesViewModel()
 ) {
-    val uiState = viewModel.uiState
+    val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
     LaunchedEffect(uiState.errorMensaje) {
@@ -102,10 +101,10 @@ fun CrearComunidadScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(FondoPantalla),
+                    .background(ComunidadColores.FondoPantalla),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = VerdeAccion)
+                CircularProgressIndicator(color = ComunidadColores.VerdeAccion)
             }
         }
 
@@ -141,6 +140,7 @@ fun CrearComunidadScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrearComunidadContent(
     nombreInicial: String = "",
@@ -164,59 +164,63 @@ fun CrearComunidadContent(
         (!esEdificio || numeroPisosValido != null)
 
     val coloresCampo = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = VerdeOscuro,
-        unfocusedBorderColor = BordeSuave,
-        focusedLabelColor = VerdeOscuro
+        focusedBorderColor = ComunidadColores.VerdeOscuro,
+        unfocusedBorderColor = ComunidadColores.BordeCampo,
+        focusedLabelColor = ComunidadColores.VerdeOscuro
     )
 
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .imePadding(),
-        containerColor = FondoPantalla,
+        containerColor = ComunidadColores.FondoPantalla,
         topBar = {
-            Surface(shadowElevation = 2.dp, color = Color.White) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.White)
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onVolver, enabled = !procesando) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = AzulPrincipal
-                        )
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                    navigationIcon = {
+                        IconButton(onClick = onVolver, enabled = !procesando) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver",
+                                tint = ComunidadColores.AzulPrincipal
+                            )
+                        }
+                    },
+                    title = {
+                        Column {
+                            Text(
+                                text = "Nueva comunidad",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ComunidadColores.AzulPrincipal
+                            )
+                            Text(
+                                text = if (modoRegistro) {
+                                    "Configuración inicial de tu primera comunidad"
+                                } else {
+                                    "Alta exclusiva para Administradores de fincas"
+                                },
+                                fontSize = 11.sp,
+                                color = Color.Gray
+                            )
+                        }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Nueva comunidad",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AzulPrincipal
-                        )
-                        Text(
-                            text = if (modoRegistro) {
-                                "Configuración inicial de tu primera comunidad"
-                            } else {
-                                "Alta exclusiva para Administradores de fincas"
-                            },
-                            fontSize = 11.sp,
-                            color = Color.Gray
-                        )
-                    }
-                }
+                )
+                HorizontalDivider(color = ComunidadColores.BordeSuave)
             }
         },
         bottomBar = {
-            Surface(shadowElevation = 6.dp, color = Color.White) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .navigationBarsPadding()
+            ) {
+                HorizontalDivider(color = ComunidadColores.BordeSuave)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Button(
@@ -238,7 +242,7 @@ fun CrearComunidadContent(
                             .fillMaxWidth()
                             .height(50.dp),
                         shape = RoundedCornerShape(25.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = VerdeOscuro)
+                        colors = ButtonDefaults.buttonColors(containerColor = ComunidadColores.VerdeOscuro)
                     ) {
                         if (procesando) {
                             CircularProgressIndicator(
@@ -267,11 +271,10 @@ fun CrearComunidadContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Bloque 1: Tipo de comunidad y pisos si es Edificio
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFECEFF1)),
+                border = BorderStroke(1.dp, ComunidadColores.BordeSuave),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -282,7 +285,7 @@ fun CrearComunidadContent(
                         text = "Tipo de comunidad *",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AzulPrincipal
+                        color = ComunidadColores.AzulPrincipal
                     )
 
                     Row(
@@ -346,11 +349,10 @@ fun CrearComunidadContent(
                 }
             }
 
-            // Bloque 2: Datos generales de la comunidad
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFECEFF1)),
+                border = BorderStroke(1.dp, ComunidadColores.BordeSuave),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -361,7 +363,7 @@ fun CrearComunidadContent(
                         text = "Datos de la comunidad",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AzulPrincipal
+                        color = ComunidadColores.AzulPrincipal
                     )
 
                     OutlinedTextField(
@@ -440,10 +442,9 @@ fun CrearComunidadContent(
                 }
             }
 
-            // Bloque informativo de administración
-            Surface(
+            Card(
                 shape = RoundedCornerShape(14.dp),
-                color = VerdeSuave,
+                colors = CardDefaults.cardColors(containerColor = ComunidadColores.VerdeSuave),
                 border = BorderStroke(1.dp, Color(0xFFC8E6C9)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -455,7 +456,7 @@ fun CrearComunidadContent(
                     Icon(
                         imageVector = Icons.Outlined.AdminPanelSettings,
                         contentDescription = null,
-                        tint = VerdeOscuro,
+                        tint = ComunidadColores.VerdeOscuro,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
@@ -465,7 +466,7 @@ fun CrearComunidadContent(
                             "Quedarás asignado como el Administrador de fincas de esta comunidad y pasará a ser tu comunidad activa."
                         },
                         fontSize = 12.sp,
-                        color = AzulPrincipal
+                        color = ComunidadColores.AzulPrincipal
                     )
                 }
             }
@@ -482,14 +483,18 @@ private fun TarjetaTipoComunidad(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
+    OutlinedCard(
+        onClick = onClick,
+        enabled = habilitado,
         shape = RoundedCornerShape(12.dp),
-        color = if (seleccionado) VerdeSuave else Color(0xFFF8FAFC),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (seleccionado) ComunidadColores.VerdeSuave else Color(0xFFF8FAFC)
+        ),
         border = BorderStroke(
             width = if (seleccionado) 1.5.dp else 1.dp,
-            color = if (seleccionado) VerdeOscuro else Color(0xFFE2E8F0)
+            color = if (seleccionado) ComunidadColores.VerdeOscuro else Color(0xFFE2E8F0)
         ),
-        modifier = modifier.clickable(enabled = habilitado, onClick = onClick)
+        modifier = modifier
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -503,21 +508,21 @@ private fun TarjetaTipoComunidad(
                 Icon(
                     imageVector = icono,
                     contentDescription = null,
-                    tint = if (seleccionado) VerdeOscuro else Color(0xFF64748B),
+                    tint = if (seleccionado) ComunidadColores.VerdeOscuro else Color(0xFF64748B),
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = titulo,
                     fontSize = 13.sp,
                     fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
-                    color = if (seleccionado) AzulPrincipal else Color(0xFF475569)
+                    color = if (seleccionado) ComunidadColores.AzulPrincipal else Color(0xFF475569)
                 )
             }
             if (seleccionado) {
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
-                    tint = VerdeOscuro,
+                    tint = ComunidadColores.VerdeOscuro,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -525,33 +530,34 @@ private fun TarjetaTipoComunidad(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PantallaSinPermisoCreacion(onVolver: () -> Unit) {
     Scaffold(
-        containerColor = FondoPantalla,
+        containerColor = ComunidadColores.FondoPantalla,
         topBar = {
-            Surface(shadowElevation = 2.dp, color = Color.White) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onVolver) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = AzulPrincipal
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                    navigationIcon = {
+                        IconButton(onClick = onVolver) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Volver",
+                                tint = ComunidadColores.AzulPrincipal
+                            )
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = "Nueva comunidad",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ComunidadColores.AzulPrincipal
                         )
                     }
-                    Text(
-                        text = "Nueva comunidad",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AzulPrincipal
-                    )
-                }
+                )
+                HorizontalDivider(color = ComunidadColores.BordeSuave)
             }
         }
     ) { padding ->
@@ -574,7 +580,7 @@ private fun PantallaSinPermisoCreacion(onVolver: () -> Unit) {
                 text = "Solo los administradores de fincas pueden crear comunidades.",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = AzulPrincipal,
+                color = ComunidadColores.AzulPrincipal,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -582,7 +588,7 @@ private fun PantallaSinPermisoCreacion(onVolver: () -> Unit) {
                 onClick = onVolver,
                 shape = RoundedCornerShape(22.dp)
             ) {
-                Text("Volver", color = AzulPrincipal)
+                Text("Volver", color = ComunidadColores.AzulPrincipal)
             }
         }
     }
@@ -595,4 +601,3 @@ fun CrearComunidadContentPreview() {
         CrearComunidadContent()
     }
 }
-

@@ -1,4 +1,4 @@
-package com.example.radiopatio.comunidad
+package com.example.radiopatio.comunidad.model
 
 /**
  * Solicitud de ingreso de un vecino pendiente de verificación por el Administrador de fincas.

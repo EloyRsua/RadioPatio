@@ -1,18 +1,22 @@
-package com.example.radiopatio.eventos
+package com.example.radiopatio.eventos.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.radiopatio.comunidad.ComunidadRepository
+import com.example.radiopatio.comunidad.data.ComunidadRepository
+import com.example.radiopatio.eventos.data.CalendarioRepository
+import com.example.radiopatio.eventos.model.CategoriaEvento
+import com.example.radiopatio.eventos.model.Evento
 import com.example.radiopatio.informacionUsuario.Usuario
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -57,9 +61,9 @@ data class CalendarioUiState(
 }
 
 class CalendarioViewModelFactory(
-    private val userRepository: UserRepository = UserRepository(),
-    private val calendarioRepository: CalendarioRepository = CalendarioRepository(),
-    private val comunidadRepository: ComunidadRepository = ComunidadRepository()
+    private val userRepository: UserRepository,
+    private val calendarioRepository: CalendarioRepository,
+    private val comunidadRepository: ComunidadRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -72,13 +76,13 @@ class CalendarioViewModelFactory(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarioViewModel(
-    private val userRepository: UserRepository = UserRepository(),
-    private val calendarioRepository: CalendarioRepository = CalendarioRepository(),
-    private val comunidadRepository: ComunidadRepository = ComunidadRepository()
+    private val userRepository: UserRepository,
+    private val calendarioRepository: CalendarioRepository,
+    private val comunidadRepository: ComunidadRepository
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(CalendarioUiState())
-        private set
+    private val _uiState = MutableStateFlow(CalendarioUiState())
+    val uiState: StateFlow<CalendarioUiState> = _uiState.asStateFlow()
 
     init {
         observarCalendarioEnTiempoReal()
@@ -96,7 +100,7 @@ class CalendarioViewModel(
                         combine(
                             comunidadRepository.observarComunidadPorId(comId),
                             calendarioRepository.observarEventosDeComunidad(comId, uid) { mensaje ->
-                                uiState = uiState.copy(errorMensaje = mensaje)
+                                _uiState.update { it.copy(errorMensaje = mensaje) }
                             }
                         ) { comunidad, eventos ->
                             val nombreCom = comunidad?.nombre?.takeIf { it.isNotBlank() }
@@ -108,65 +112,76 @@ class CalendarioViewModel(
                 }
                 .collect { (usuario, nombreCom, eventos) ->
                     val comId = usuario?.comunidadId.orEmpty()
-                    uiState = uiState.copy(
-                        comunidadActualId = comId,
-                        comunidadNombre = nombreCom,
-                        usuarioActual = usuario,
-                        listaEventos = eventos.filter { comId.isNotBlank() && it.comunidadId == comId },
-                        cargando = false
-                    )
+                    _uiState.update { actual ->
+                        actual.copy(
+                            comunidadActualId = comId,
+                            comunidadNombre = nombreCom,
+                            usuarioActual = usuario,
+                            listaEventos = eventos.filter { comId.isNotBlank() && it.comunidadId == comId },
+                            cargando = false
+                        )
+                    }
                 }
         }
     }
 
     fun onMesAnterior() {
-        uiState = uiState.copy(mesActual = uiState.mesActual.minusMonths(1))
+        _uiState.update { it.copy(mesActual = it.mesActual.minusMonths(1)) }
     }
 
     fun onMesSiguiente() {
-        uiState = uiState.copy(mesActual = uiState.mesActual.plusMonths(1))
+        _uiState.update { it.copy(mesActual = it.mesActual.plusMonths(1)) }
     }
 
     fun onIrAHoy() {
         val hoy = LocalDate.now()
-        uiState = uiState.copy(
-            fechaHoy = hoy,
-            mesActual = YearMonth.from(hoy),
-            diaSeleccionado = hoy
-        )
+        _uiState.update {
+            it.copy(
+                fechaHoy = hoy,
+                mesActual = YearMonth.from(hoy),
+                diaSeleccionado = hoy
+            )
+        }
     }
 
     fun onSeleccionarDia(dia: LocalDate) {
-        val nuevoDia = if (uiState.diaSeleccionado == dia) null else dia
-        uiState = uiState.copy(diaSeleccionado = nuevoDia)
+        _uiState.update { actual ->
+            val nuevoDia = if (actual.diaSeleccionado == dia) null else dia
+            actual.copy(diaSeleccionado = nuevoDia)
+        }
     }
 
     fun onLimpiarFiltroDia() {
-        uiState = uiState.copy(diaSeleccionado = null)
+        _uiState.update { it.copy(diaSeleccionado = null) }
     }
 
     fun onSeleccionarCategoria(categoria: CategoriaEvento) {
-        uiState = uiState.copy(categoriaSeleccionada = categoria)
+        _uiState.update { it.copy(categoriaSeleccionada = categoria) }
     }
 
     fun onAbrirDialogoNuevoEvento() {
-        uiState = uiState.copy(mostrarDialogoNuevoEvento = true, errorMensaje = null)
+        _uiState.update { it.copy(mostrarDialogoNuevoEvento = true, errorMensaje = null) }
     }
 
     fun onCerrarDialogoNuevoEvento() {
-        if (!uiState.creandoEvento) {
-            uiState = uiState.copy(mostrarDialogoNuevoEvento = false, errorMensaje = null)
+        _uiState.update { actual ->
+            if (!actual.creandoEvento) {
+                actual.copy(mostrarDialogoNuevoEvento = false, errorMensaje = null)
+            } else {
+                actual
+            }
         }
     }
 
     fun onLimpiarError() {
-        uiState = uiState.copy(errorMensaje = null)
+        _uiState.update { it.copy(errorMensaje = null) }
     }
 
     fun onToggleAsistencia(eventoId: String) {
-        val comId = uiState.comunidadActualId
-        val uid = uiState.usuarioActual?.uid.orEmpty()
-        val evento = uiState.listaEventos.find { it.id == eventoId } ?: return
+        val estadoActual = _uiState.value
+        val comId = estadoActual.comunidadActualId
+        val uid = estadoActual.usuarioActual?.uid.orEmpty()
+        val evento = estadoActual.listaEventos.find { it.id == eventoId } ?: return
         if (comId.isBlank() || evento.comunidadId != comId || uid.isBlank()) return
 
         viewModelScope.launch {
@@ -175,9 +190,10 @@ class CalendarioViewModel(
     }
 
     fun onToggleRecordatorio(eventoId: String) {
-        val comId = uiState.comunidadActualId
-        val uid = uiState.usuarioActual?.uid.orEmpty()
-        val evento = uiState.listaEventos.find { it.id == eventoId } ?: return
+        val estadoActual = _uiState.value
+        val comId = estadoActual.comunidadActualId
+        val uid = estadoActual.usuarioActual?.uid.orEmpty()
+        val evento = estadoActual.listaEventos.find { it.id == eventoId } ?: return
         if (comId.isBlank() || evento.comunidadId != comId || uid.isBlank()) return
 
         viewModelScope.launch {
@@ -186,14 +202,15 @@ class CalendarioViewModel(
     }
 
     fun onCrearEvento(nuevoEvento: Evento) {
-        if (uiState.creandoEvento) return
-        val comId = uiState.comunidadActualId
+        val estadoActual = _uiState.value
+        if (estadoActual.creandoEvento) return
+        val comId = estadoActual.comunidadActualId
         if (comId.isBlank()) {
-            uiState = uiState.copy(errorMensaje = "Debes pertenecer a una comunidad para crear eventos.")
+            _uiState.update { it.copy(errorMensaje = "Debes pertenecer a una comunidad para crear eventos.") }
             return
         }
-        val uid = uiState.usuarioActual?.uid.orEmpty()
-        val organizadorNombre = uiState.usuarioActual?.nombre?.takeIf { it.isNotBlank() }
+        val uid = estadoActual.usuarioActual?.uid.orEmpty()
+        val organizadorNombre = estadoActual.usuarioActual?.nombre?.takeIf { it.isNotBlank() }
             ?: nuevoEvento.organizador
 
         val eventoConUsuario = nuevoEvento.copy(
@@ -202,27 +219,29 @@ class CalendarioViewModel(
             organizador = organizadorNombre
         )
 
-        uiState = uiState.copy(creandoEvento = true, errorMensaje = null)
+        _uiState.update { it.copy(creandoEvento = true, errorMensaje = null) }
         viewModelScope.launch {
             val resultado = calendarioRepository.crearEvento(eventoConUsuario, comId, uid)
-            uiState = if (resultado.isSuccess) {
-                val enfocarDia = if (YearMonth.from(eventoConUsuario.fecha) == uiState.mesActual) {
-                    eventoConUsuario.fecha
+            _uiState.update { actual ->
+                if (resultado.isSuccess) {
+                    val enfocarDia = if (YearMonth.from(eventoConUsuario.fecha) == actual.mesActual) {
+                        eventoConUsuario.fecha
+                    } else {
+                        actual.diaSeleccionado
+                    }
+                    actual.copy(
+                        mostrarDialogoNuevoEvento = false,
+                        creandoEvento = false,
+                        diaSeleccionado = enfocarDia,
+                        errorMensaje = null
+                    )
                 } else {
-                    uiState.diaSeleccionado
+                    actual.copy(
+                        creandoEvento = false,
+                        errorMensaje = resultado.exceptionOrNull()?.localizedMessage
+                            ?: "No se pudo publicar el evento."
+                    )
                 }
-                uiState.copy(
-                    mostrarDialogoNuevoEvento = false,
-                    creandoEvento = false,
-                    diaSeleccionado = enfocarDia,
-                    errorMensaje = null
-                )
-            } else {
-                uiState.copy(
-                    creandoEvento = false,
-                    errorMensaje = resultado.exceptionOrNull()?.localizedMessage
-                        ?: "No se pudo publicar el evento."
-                )
             }
         }
     }

@@ -3,7 +3,7 @@ package com.example.radiopatio.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.example.radiopatio.comunidad.Comunidad
+import com.example.radiopatio.comunidad.model.Comunidad
 
 @Entity(tableName = "comunidades")
 data class ComunidadEntidad(
