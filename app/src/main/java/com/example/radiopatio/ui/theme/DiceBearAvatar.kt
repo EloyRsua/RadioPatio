@@ -57,12 +57,17 @@ fun SelectorAvatarDiceBear(
     onSeleccionarUrl: (String) -> Unit,
     onAbrirGaleria: () -> Unit,
     modifier: Modifier = Modifier,
+    claveUsuario: String = semillaBase,
     cantidadOpciones: Int = 36
 ) {
-    var estilo by rememberSaveable { mutableStateOf("avataaars") }
-    var opcionSeleccionada by rememberSaveable(semillaBase) { mutableIntStateOf(0) }
+    val claveReinicio = claveUsuario.trim().ifBlank {
+        semillaBase.trim().ifBlank { "vecino-por-defecto" }
+    }
 
-    val baseLimpia = remember(semillaBase) {
+    var estilo by rememberSaveable(claveReinicio) { mutableStateOf("avataaars") }
+    var opcionSeleccionada by rememberSaveable(claveReinicio) { mutableIntStateOf(0) }
+
+    val baseLimpia = remember(semillaBase, claveReinicio) {
         semillaBase.trim().ifBlank { "vecino" }
     }
 
@@ -134,7 +139,14 @@ fun SelectorAvatarDiceBear(
                 }
 
                 Button(
-                    onClick = { onSeleccionarUrl(urlActual.ifBlank { urlActivaPorDefecto }) },
+                    onClick = {
+                        val urlAUsar = if (urlActual.startsWith("https://api.dicebear.com/")) {
+                            urlActual
+                        } else {
+                            urlActivaPorDefecto
+                        }
+                        onSeleccionarUrl(urlAUsar)
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F8A5F))
@@ -144,20 +156,22 @@ fun SelectorAvatarDiceBear(
             }
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(DiceBearAvatars.estilos) { (idEstilo, etiqueta) ->
+                items(DiceBearAvatars.estilos, key = { it.first }) { (idEstilo, etiqueta) ->
                     FilterChip(
                         selected = estilo == idEstilo,
                         onClick = {
                             estilo = idEstilo
-                            val nuevaUrl = if (opcionSeleccionada == 0) {
-                                DiceBearAvatars.construirUrl(seed = baseLimpia, estilo = idEstilo)
+                            val seedActual = if (opcionSeleccionada == 0) {
+                                baseLimpia
                             } else {
+                                "$baseLimpia-op-$opcionSeleccionada"
+                            }
+                            onSeleccionarUrl(
                                 DiceBearAvatars.construirUrl(
-                                    seed = "$baseLimpia-op-$opcionSeleccionada",
+                                    seed = seedActual,
                                     estilo = idEstilo
                                 )
-                            }
-                            onSeleccionarUrl(nuevaUrl)
+                            )
                         },
                         label = { Text(etiqueta, fontSize = 12.sp) }
                     )
@@ -172,7 +186,7 @@ fun SelectorAvatarDiceBear(
             )
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(opcionesAvatar, key = { it.first }) { (indiceOpcion, urlOpcion) ->
+                items(opcionesAvatar, key = { "${estilo}_${it.first}" }) { (indiceOpcion, urlOpcion) ->
                     val activa = urlActual == urlOpcion
                     AsyncImage(
                         model = urlOpcion,

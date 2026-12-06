@@ -9,7 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -122,9 +122,11 @@ fun PaginaPrincipalContent(
     }
     val publicacionesVisibles = uiState.publicacionesFiltradas
     val uidActual = uiState.usuarioActual?.uid.orEmpty()
-    val nombreUsuarioActual = uiState.usuarioActual?.nombre.orEmpty()
-    val emailUsuarioActual = uiState.usuarioActual?.email.orEmpty()
     val fotoUsuarioActual = uiState.usuarioActual?.photoUrl.orEmpty()
+
+    LaunchedEffect(uidActual) {
+        publicacionSeleccionadaId = null
+    }
 
     Scaffold(
         modifier = modifier,
@@ -239,62 +241,51 @@ fun PaginaPrincipalContent(
                                 )
                             }
                         } else {
-                            itemsIndexed(
+                            items(
                                 items = publicacionesVisibles,
-                                key = { index, pub ->
-                                    if (pub.firestoreId.isNotBlank()) {
-                                        "${pub.firestoreId}-$index"
-                                    } else {
-                                        "local-${pub.id}-$index"
-                                    }
+                                key = { pub ->
+                                    pub.firestoreId.ifBlank { "local-${pub.id}" }
                                 }
-                            ) { _, entidad ->
-                                val esMiPublicacion =
-                                    (uidActual.isNotBlank() && entidad.autorUid == uidActual) ||
-                                            (entidad.autorUid.isBlank() && (
-                                                    (nombreUsuarioActual.isNotBlank() &&
-                                                            entidad.autor.contains(nombreUsuarioActual, ignoreCase = true)) ||
-                                                            (emailUsuarioActual.isNotBlank() &&
-                                                                    entidad.autor.contains(
-                                                                        emailUsuarioActual.substringBefore("@"),
-                                                                        ignoreCase = true
-                                                                    ))
-                                                    ))
-
-                                val avatarAutor = if (esMiPublicacion) fotoUsuarioActual else ""
+                            ) { entidad ->
+                                val idPublicacion = entidad.firestoreId.ifBlank { "local-${entidad.id}" }
+                                val esMiPublicacion = uidActual.isNotBlank() && entidad.autorUid == uidActual
+                                val avatarAutor = uiState.avataresPorUid[entidad.autorUid]
+                                    .orEmpty()
+                                    .ifBlank { if (esMiPublicacion) fotoUsuarioActual else "" }
                                 val seedAutor = entidad.autorUid.ifBlank { entidad.autor }
 
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                ) {
-                                    val leGusta = uidActual.isNotBlank() && entidad.likesUids.split(",").contains(uidActual)
+                                key(uidActual, idPublicacion, avatarAutor) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                    ) {
+                                        val leGusta = uidActual.isNotBlank() && entidad.likesUids.split(",").contains(uidActual)
 
-                                    TarjetaPublicacion(
-                                        publicacion = Publicacion(
-                                            autor = entidad.autor,
-                                            inicial = entidad.inicial,
-                                            fechaCreacion = entidad.timestamp,
-                                            contenido = entidad.contenido,
-                                            meGusta = entidad.meGusta,
-                                            comentarios = entidad.comentarios
-                                        ),
-                                        avatarUrl = avatarAutor,
-                                        seedAvatar = seedAutor,
-                                        esMiPublicacion = esMiPublicacion,
-                                        leGusta = leGusta,
-                                        onMeGustaClick = {
-                                            onToggleMeGusta(entidad)
-                                        },
-                                        onEliminarClick = {
-                                            onEliminarPublicacion(entidad)
-                                        },
-                                        modifier = Modifier.clickable {
-                                            publicacionSeleccionadaId =
-                                                entidad.firestoreId.ifBlank { "local-${entidad.id}" }
-                                        }
-                                    )
+                                        TarjetaPublicacion(
+                                            publicacion = Publicacion(
+                                                autor = entidad.autor,
+                                                inicial = entidad.inicial,
+                                                fechaCreacion = entidad.timestamp,
+                                                contenido = entidad.contenido,
+                                                meGusta = entidad.meGusta,
+                                                comentarios = entidad.comentarios
+                                            ),
+                                            avatarUrl = avatarAutor,
+                                            seedAvatar = seedAutor,
+                                            esMiPublicacion = esMiPublicacion,
+                                            leGusta = leGusta,
+                                            onMeGustaClick = {
+                                                onToggleMeGusta(entidad)
+                                            },
+                                            onEliminarClick = {
+                                                onEliminarPublicacion(entidad)
+                                            },
+                                            modifier = Modifier.clickable {
+                                                publicacionSeleccionadaId = idPublicacion
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -306,9 +297,13 @@ fun PaginaPrincipalContent(
         // Diálogo a pantalla completa con el detalle de la publicación seleccionada
         publicacionSeleccionada?.let { entidad ->
             val esMioDetalle = uidActual.isNotBlank() && entidad.autorUid == uidActual
+            val avatarDetalle = uiState.avataresPorUid[entidad.autorUid]
+                .orEmpty()
+                .ifBlank { if (esMioDetalle) fotoUsuarioActual else "" }
+
             PublicacionDetalleDialog(
                 publicacion = entidad,
-                avatarUrl = if (esMioDetalle) fotoUsuarioActual else "",
+                avatarUrl = avatarDetalle,
                 usuarioUidActual = uidActual,
                 onMeGustaClick = {
                     onToggleMeGusta(entidad)

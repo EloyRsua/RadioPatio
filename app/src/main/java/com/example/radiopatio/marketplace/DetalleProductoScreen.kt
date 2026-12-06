@@ -10,8 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,12 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.radiopatio.mensajeria.ui.ChatViewModel
-import com.example.radiopatio.mensajeria.model.Conversacion
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.ui.platform.LocalContext
 import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.mensajeria.model.Conversacion
+import com.example.radiopatio.mensajeria.ui.ChatViewModel
 
 // Colores de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)
@@ -158,8 +158,8 @@ fun DetalleProductoContent(
                     if (producto != null) {
                         val totalLikes = producto.likes.size
 
-                        if (uiState.esPropietario) {
-                            // Tu propio artículo: mostramos solo el contador informativo sin click
+                        if (uiState.esPropietario || uiState.esAdmin) {
+                            // Tu propio artículo o vista de administrador: mostramos solo el contador informativo sin click
                             if (totalLikes > 0) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
