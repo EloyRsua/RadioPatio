@@ -4,10 +4,10 @@ import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.comunidad.model.SolicitudIngresoVecino
 import com.example.radiopatio.comunidad.model.SolicitudTraspasoAdmin
 
-import com.example.radiopatio.informacionUsuario.ROL_ADMINISTRADOR_FINCAS
-import com.example.radiopatio.informacionUsuario.ROL_PRESIDENTE
-import com.example.radiopatio.informacionUsuario.ROL_VECINO
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.ROL_ADMINISTRADOR_FINCAS
+import com.example.radiopatio.informacionUsuario.model.ROL_PRESIDENTE
+import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore

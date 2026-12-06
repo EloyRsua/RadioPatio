@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.comunidad.model.Comunidad
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

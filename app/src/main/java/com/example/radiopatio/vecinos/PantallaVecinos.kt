@@ -86,7 +86,7 @@ import coil.compose.AsyncImage
 import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.comunidad.model.SolicitudIngresoVecino
 import com.example.radiopatio.comunidad.model.SolicitudTraspasoAdmin
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 
 private val AzulPrincipal = Color(0xFF133E54)

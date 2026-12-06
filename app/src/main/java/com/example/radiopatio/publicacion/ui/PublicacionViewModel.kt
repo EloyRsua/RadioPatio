@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +12,8 @@ import com.example.radiopatio.data.ComunidadEntidad
 import com.example.radiopatio.data.PublicacionDao
 import com.example.radiopatio.data.PublicacionEntidad
 import com.example.radiopatio.data.toEntidad
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.publicacion.data.PublicacionRepository
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +34,7 @@ data class PublicacionUiState(
     val comunidadNombre: String = "",
     val usuarioActual: Usuario? = null,
     val publicacionesTotales: List<PublicacionEntidad> = emptyList(),
+    val avataresPorUid: Map<String, String> = emptyMap(),
     val textoBusqueda: String = "",
     val cargando: Boolean = true,
     val errorMensaje: String? = null
@@ -82,6 +84,13 @@ class PublicacionViewModel(
     private val comunidadRepository: ComunidadRepository = ComunidadRepository()
 ) : ViewModel() {
 
+    private data class DatosTablon(
+        val usuario: Usuario?,
+        val nombreComunidad: String,
+        val publicaciones: List<PublicacionEntidad>,
+        val avataresPorUid: Map<String, String>
+    )
+
     var uiState by mutableStateOf(PublicacionUiState())
         private set
 
@@ -105,26 +114,55 @@ class PublicacionViewModel(
                     sincronizarFirestoreConRoom(comId)
 
                     if (comId.isBlank()) {
-                        flowOf(Triple<Usuario?, String, List<PublicacionEntidad>>(usuario, "", emptyList()))
+                        val mapaSoloUsuario = if (usuario != null && usuario.uid.isNotBlank() && usuario.photoUrl.isNotBlank()) {
+                            mapOf(usuario.uid to usuario.photoUrl)
+                        } else {
+                            emptyMap()
+                        }
+                        flowOf(
+                            DatosTablon(
+                                usuario = usuario,
+                                nombreComunidad = "",
+                                publicaciones = emptyList(),
+                                avataresPorUid = mapaSoloUsuario
+                            )
+                        )
                     } else {
                         combine(
                             comunidadRepository.observarComunidadPorId(comId),
-                            publicacionDao.observarPublicacionesPorComunidad(comId)
-                        ) { comunidad, listaRoom ->
+                            publicacionDao.observarPublicacionesPorComunidad(comId),
+                            userRepository.observarVecinosPorComunidad(comId)
+                        ) { comunidad, listaRoom, vecinos ->
                             val nombreCom = comunidad?.nombre?.takeIf { it.isNotBlank() }
                                 ?: usuario?.comunidadNombre
                                 ?: ""
-                            Triple(usuario, nombreCom, listaRoom)
+                            val mapaAvatares = buildMap {
+                                vecinos.forEach { vecino ->
+                                    if (vecino.uid.isNotBlank() && vecino.photoUrl.isNotBlank()) {
+                                        put(vecino.uid, vecino.photoUrl)
+                                    }
+                                }
+                                if (usuario != null && usuario.uid.isNotBlank() && usuario.photoUrl.isNotBlank()) {
+                                    put(usuario.uid, usuario.photoUrl)
+                                }
+                            }
+                            DatosTablon(
+                                usuario = usuario,
+                                nombreComunidad = nombreCom,
+                                publicaciones = listaRoom,
+                                avataresPorUid = mapaAvatares
+                            )
                         }
                     }
                 }
-                .collect { (usuario, nombreCom, lista) ->
-                    val comId = usuario?.comunidadId.orEmpty()
+                .collect { datos ->
+                    val comId = datos.usuario?.comunidadId.orEmpty()
                     uiState = uiState.copy(
                         comunidadIdActual = comId,
-                        comunidadNombre = nombreCom,
-                        usuarioActual = usuario,
-                        publicacionesTotales = lista.filter { comId.isNotBlank() && it.comunidadId == comId },
+                        comunidadNombre = datos.nombreComunidad,
+                        usuarioActual = datos.usuario,
+                        publicacionesTotales = datos.publicaciones.filter { comId.isNotBlank() && it.comunidadId == comId },
+                        avataresPorUid = datos.avataresPorUid,
                         cargando = false
                     )
                 }

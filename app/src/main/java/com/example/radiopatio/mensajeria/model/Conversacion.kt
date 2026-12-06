@@ -1,4 +1,4 @@
-package com.example.radiopatio.mensajeria
+package com.example.radiopatio.mensajeria.model
 
 /**
  * Representa una sala de chat entre un vecino interesado (comprador) y el dueño del artículo (vendedor),

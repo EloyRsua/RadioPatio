@@ -14,7 +14,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiopatio.RadioPatioApplication
 import com.example.radiopatio.ui.theme.RadioPatioTheme
-import com.example.radiopatio.usuarios.UserRepository
 
 /**
  * Screen: Responsable de mantener y gestionar el estado mediante el ViewModel.
@@ -66,6 +64,7 @@ fun MercadilloScreen(
     MercadilloContent(
         productos = uiState.productosFiltrados,
         currentUid = uiState.currentUid,
+        esAdmin = uiState.esAdmin,
         textoBusqueda = uiState.textoBusqueda,
         onTextoBusquedaChange = { viewModel.onTextoBusquedaChange(it) },
         esModoComprar = uiState.esModoComprar,
@@ -97,6 +96,7 @@ fun MercadilloScreen(
 fun MercadilloContent(
     productos: List<Producto>,
     currentUid: String = "",
+    esAdmin: Boolean = false,
     textoBusqueda: String,
     onTextoBusquedaChange: (String) -> Unit,
     esModoComprar: Boolean,
@@ -212,6 +212,7 @@ fun MercadilloContent(
                                         TarjetaProducto(
                                             producto = producto,
                                             currentUid = currentUid,
+                                            esAdmin = esAdmin,
                                             onClick = { onProductoClick(producto.id) },
                                             onEliminarClick = { onEliminarProducto(producto) },
                                             onFavoritoClick = { onToggleFavorito(producto) },

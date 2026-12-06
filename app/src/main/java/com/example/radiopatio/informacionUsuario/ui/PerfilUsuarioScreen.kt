@@ -1,4 +1,4 @@
-package com.example.radiopatio.informacionUsuario
+package com.example.radiopatio.informacionUsuario.ui
 
 import android.net.Uri
 import android.widget.Toast
@@ -39,6 +39,7 @@ import com.example.radiopatio.ui.theme.TextoSecundario
 import com.example.radiopatio.ui.theme.VerdePrincipal
 import com.example.radiopatio.usuarios.UserRepository
 import androidx.compose.material.icons.filled.Favorite
+import com.example.radiopatio.informacionUsuario.model.Usuario
 
 @Composable
 fun PerfilUsuarioScreen(

@@ -10,8 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,12 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.radiopatio.mensajeria.ChatViewModel
-import com.example.radiopatio.mensajeria.Conversacion
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.ui.platform.LocalContext
 import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.mensajeria.model.Conversacion
+import com.example.radiopatio.mensajeria.ui.ChatViewModel
+import kotlinx.coroutines.delay
 
 // Colores de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)
@@ -139,6 +140,17 @@ fun DetalleProductoContent(
     var mostrarDialogoConflicto by remember { mutableStateOf(false) }
     var motivoTexto by remember { mutableStateOf("") }
 
+    val fechaCreacionProducto = uiState.producto?.fechaCreacion ?: 0L
+    var ahoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(fechaCreacionProducto) {
+        ahoraMillis = System.currentTimeMillis()
+        while (true) {
+            delay(60_000L)
+            ahoraMillis = System.currentTimeMillis()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -158,8 +170,7 @@ fun DetalleProductoContent(
                     if (producto != null) {
                         val totalLikes = producto.likes.size
 
-                        if (uiState.esPropietario) {
-                            // Tu propio artículo: mostramos solo el contador informativo sin click
+                        if (uiState.esPropietario || uiState.esAdmin) {
                             if (totalLikes > 0) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -181,7 +192,6 @@ fun DetalleProductoContent(
                                 }
                             }
                         } else {
-                            // Artículo de otro vecino: botón interactivo
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(end = 8.dp)
@@ -230,6 +240,12 @@ fun DetalleProductoContent(
             }
         } else {
             val producto = uiState.producto
+            val ubicacion = producto.ubicacion.trim()
+            val textoPublicado = formatearTiempoPublicacionDetalle(
+                fechaCreacionMillis = producto.fechaCreacion,
+                fallbackUbicacionYTiempo = producto.ubicacionYTiempo,
+                ahoraMillis = ahoraMillis
+            )
 
             Column(
                 modifier = Modifier
@@ -323,7 +339,8 @@ fun DetalleProductoContent(
                             if (producto.marca.isNotBlank()) FilaCaracteristica("Marca", producto.marca)
                             if (producto.color.isNotBlank()) FilaCaracteristica("Color", producto.color)
                             if (producto.estadoUso.isNotBlank()) FilaCaracteristica("Condición", producto.estadoUso)
-                            if (producto.ubicacionYTiempo.isNotBlank()) FilaCaracteristica("Ubicación", producto.ubicacionYTiempo)
+                            if (ubicacion.isNotBlank()) FilaCaracteristica("Ubicación", ubicacion)
+                            if (textoPublicado.isNotBlank()) FilaCaracteristica("Publicado", textoPublicado)
                             if (!producto.esParaComprar) {
                                 FilaCaracteristica("Duración del préstamo", "${producto.diasPrestamo} días")
                                 if (producto.fechaDevolucion.isNotBlank()) {
@@ -421,7 +438,6 @@ fun DetalleProductoContent(
 
                                     Spacer(modifier = Modifier.height(10.dp))
 
-                                    // Ficha destacada con el vecino comprador y su puerta
                                     val compradorTexto = producto.compradorNombre.ifBlank { "Un vecino" }
                                     val pisoTexto = if (producto.compradorPiso.isNotBlank()) " · ${producto.compradorPiso}" else ""
 
@@ -715,6 +731,31 @@ fun DetalleProductoContent(
     }
 }
 
+private fun formatearTiempoPublicacionDetalle(
+    fechaCreacionMillis: Long,
+    fallbackUbicacionYTiempo: String,
+    ahoraMillis: Long
+): String {
+    if (fechaCreacionMillis > 0L) {
+        val diffMs = (ahoraMillis - fechaCreacionMillis).coerceAtLeast(0L)
+        val segundos = diffMs / 1000L
+        val minutos = segundos / 60L
+        val horas = minutos / 60L
+        val dias = horas / 24L
+
+        return when {
+            segundos < 60L -> "Hace unos segundos"
+            minutos < 60L -> "Hace $minutos min"
+            horas < 24L -> "Hace $horas h"
+            dias == 1L -> "Ayer"
+            else -> "Hace $dias d"
+        }
+    }
+
+    val partes = fallbackUbicacionYTiempo.split(" · ")
+    return if (partes.size > 1) partes.last().trim() else ""
+}
+
 @Composable
 private fun FilaCaracteristica(clave: String, valor: String) {
     Row(
@@ -758,6 +799,7 @@ fun DetalleProductoContentPreview() {
                 titulo = "Taladro Percutor Bosch",
                 precio = "35€",
                 ubicacion = "Portal 2, 3ºB",
+                fechaCreacion = System.currentTimeMillis() - 7_200_000L,
                 categoriaProducto = CategoriaProducto.HERRAMIENTAS,
                 descripcion = "En perfecto estado, incluye brocas y maletín.",
                 marca = "Bosch",

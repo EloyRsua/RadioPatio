@@ -1,9 +1,10 @@
-package com.example.radiopatio.registroInicio
+package com.example.radiopatio.registroInicio.ui
 
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -507,7 +509,7 @@ private fun SelectorTipoCuentaRegistro(
                         .clickable { onSeleccionar(esAdminOpcion) },
                     shape = RoundedCornerShape(16.dp),
                     color = if (seleccionado) Color(0xFFEAF5EC) else fondoSuave,
-                    border = androidx.compose.foundation.BorderStroke(
+                    border = BorderStroke(
                         width = 1.dp,
                         color = if (seleccionado) verdeBoton else bordeGris
                     )
@@ -573,7 +575,7 @@ private fun SelectorPisoEdificioRegistro(
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = if (seleccionado) verdeBoton else Color.White,
-                    border = androidx.compose.foundation.BorderStroke(
+                    border = BorderStroke(
                         1.dp,
                         if (seleccionado) verdeBoton else bordeGris
                     ),
@@ -703,7 +705,7 @@ private fun CampoEntradaTexto(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    icono: androidx.compose.ui.graphics.vector.ImageVector?,
+    icono: ImageVector?,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
     isPassword: Boolean = false,

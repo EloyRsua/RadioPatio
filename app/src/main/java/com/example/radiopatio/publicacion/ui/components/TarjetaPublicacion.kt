@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +13,11 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,7 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.radiopatio.publicacion.model.Publicacion
 import com.example.radiopatio.ui.DiceBearAvatars
+import kotlinx.coroutines.delay
 
 @Composable
 fun TarjetaPublicacion(
@@ -31,7 +38,7 @@ fun TarjetaPublicacion(
     avatarUrl: String = "",
     seedAvatar: String = "",
     esMiPublicacion: Boolean = false,
-    leGusta: Boolean =  false,
+    leGusta: Boolean = false,
     onMeGustaClick: () -> Unit = {},
     onEliminarClick: () -> Unit = {},
 ) {
@@ -43,6 +50,16 @@ fun TarjetaPublicacion(
         )
     }
 
+    var ahoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(publicacion.fechaCreacion) {
+        ahoraMillis = System.currentTimeMillis()
+        while (true) {
+            delay(60_000L)
+            ahoraMillis = System.currentTimeMillis()
+        }
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -52,7 +69,7 @@ fun TarjetaPublicacion(
         Column(
             modifier = Modifier.padding(14.dp)
         ) {
-            // Cabecera: Avatar, Autor, Tiempo/Ubicación y Papelera
+            // Cabecera: Avatar, Autor, Tiempo y Papelera
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -87,11 +104,14 @@ fun TarjetaPublicacion(
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
-                    Text(
-                        text = publicacion.tiempoYUbica,
-                        fontSize = 11.sp,
-                        color = Color.Gray
-                    )
+                    val textoTiempo = publicacion.formatearTiempo(ahoraMillis)
+                    if (textoTiempo.isNotBlank()) {
+                        Text(
+                            text = textoTiempo,
+                            fontSize = 11.sp,
+                            color = Color.Gray
+                        )
+                    }
                 }
 
                 // Papelera restringida solo para publicaciones del autor

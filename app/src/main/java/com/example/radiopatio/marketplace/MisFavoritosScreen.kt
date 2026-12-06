@@ -30,13 +30,13 @@ fun MisFavoritosScreen(
     onVolver: () -> Unit,
     onProductoClick: (String) -> Unit,
 ) {
-
     val context = LocalContext.current
     val app = context.applicationContext as RadioPatioApplication
 
-    val viewModel: MisFavoritosViewModel =  viewModel(
+    val viewModel: MisFavoritosViewModel = viewModel(
         factory = MisFavoritosViewModelFactory(
-            mercadilloRepository = app.mercadilloRepository
+            mercadilloRepository = app.mercadilloRepository,
+            userRepository = app.userRepository
         )
     )
 
@@ -116,6 +116,7 @@ fun MisFavoritosScreen(
                                 TarjetaProducto(
                                     producto = producto,
                                     currentUid = viewModel.currentUid,
+                                    esAdmin = uiState.esAdmin,
                                     onClick = {
                                         val idDestino = producto.id.ifBlank { producto.id }
                                         onProductoClick(idDestino)

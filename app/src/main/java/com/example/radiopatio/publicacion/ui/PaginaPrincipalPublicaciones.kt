@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -9,7 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,7 +38,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiopatio.R
 import com.example.radiopatio.RadioPatioApplication
 import com.example.radiopatio.data.PublicacionEntidad
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.publicacion.model.Publicacion
+import com.example.radiopatio.publicacion.ui.components.PublicacionDetalleDialog
+import com.example.radiopatio.publicacion.ui.components.TarjetaPublicacion
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -119,9 +122,11 @@ fun PaginaPrincipalContent(
     }
     val publicacionesVisibles = uiState.publicacionesFiltradas
     val uidActual = uiState.usuarioActual?.uid.orEmpty()
-    val nombreUsuarioActual = uiState.usuarioActual?.nombre.orEmpty()
-    val emailUsuarioActual = uiState.usuarioActual?.email.orEmpty()
     val fotoUsuarioActual = uiState.usuarioActual?.photoUrl.orEmpty()
+
+    LaunchedEffect(uidActual) {
+        publicacionSeleccionadaId = null
+    }
 
     Scaffold(
         modifier = modifier,
@@ -236,61 +241,51 @@ fun PaginaPrincipalContent(
                                 )
                             }
                         } else {
-                            itemsIndexed(
+                            items(
                                 items = publicacionesVisibles,
-                                key = { index, pub ->
-                                    if (pub.firestoreId.isNotBlank()) {
-                                        "${pub.firestoreId}-$index"
-                                    } else {
-                                        "local-${pub.id}-$index"
-                                    }
+                                key = { pub ->
+                                    pub.firestoreId.ifBlank { "local-${pub.id}" }
                                 }
-                            ) { _, entidad ->
-                                val esMiPublicacion =
-                                    (uidActual.isNotBlank() && entidad.autorUid == uidActual) ||
-                                            (entidad.autorUid.isBlank() && (
-                                                    (nombreUsuarioActual.isNotBlank() &&
-                                                            entidad.autor.contains(nombreUsuarioActual, ignoreCase = true)) ||
-                                                            (emailUsuarioActual.isNotBlank() &&
-                                                                    entidad.autor.contains(
-                                                                        emailUsuarioActual.substringBefore("@"),
-                                                                        ignoreCase = true
-                                                                    ))
-                                                    ))
-
-                                val avatarAutor = if (esMiPublicacion) fotoUsuarioActual else ""
+                            ) { entidad ->
+                                val idPublicacion = entidad.firestoreId.ifBlank { "local-${entidad.id}" }
+                                val esMiPublicacion = uidActual.isNotBlank() && entidad.autorUid == uidActual
+                                val avatarAutor = uiState.avataresPorUid[entidad.autorUid]
+                                    .orEmpty()
+                                    .ifBlank { if (esMiPublicacion) fotoUsuarioActual else "" }
                                 val seedAutor = entidad.autorUid.ifBlank { entidad.autor }
 
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                ) {
-                                    val leGusta = uidActual.isNotBlank() && entidad.likesUids.split(",").contains(uidActual)
+                                key(uidActual, idPublicacion, avatarAutor) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                    ) {
+                                        val leGusta = uidActual.isNotBlank() && entidad.likesUids.split(",").contains(uidActual)
 
-                                    TarjetaPublicacion(
-                                        publicacion = Publicacion(
-                                            autor = entidad.autor,
-                                            inicial = entidad.inicial,
-                                            tiempoYUbica = entidad.tiempoYUbica,
-                                            contenido = entidad.contenido,
-                                            meGusta = entidad.meGusta,
-                                            comentarios = entidad.comentarios
-                                        ),
-                                        avatarUrl = avatarAutor,
-                                        seedAvatar = seedAutor,
-                                        esMiPublicacion = esMiPublicacion,
-                                        leGusta = leGusta,
-                                        onMeGustaClick = {
-                                            onToggleMeGusta(entidad)
-                                        },
-                                        onEliminarClick = {
-                                            onEliminarPublicacion(entidad)
-                                        },
-                                        modifier = Modifier.clickable {
-                                            publicacionSeleccionadaId = entidad.firestoreId.ifBlank { "local-${entidad.id}" }
-                                        }
-                                    )
+                                        TarjetaPublicacion(
+                                            publicacion = Publicacion(
+                                                autor = entidad.autor,
+                                                inicial = entidad.inicial,
+                                                fechaCreacion = entidad.timestamp,
+                                                contenido = entidad.contenido,
+                                                meGusta = entidad.meGusta,
+                                                comentarios = entidad.comentarios
+                                            ),
+                                            avatarUrl = avatarAutor,
+                                            seedAvatar = seedAutor,
+                                            esMiPublicacion = esMiPublicacion,
+                                            leGusta = leGusta,
+                                            onMeGustaClick = {
+                                                onToggleMeGusta(entidad)
+                                            },
+                                            onEliminarClick = {
+                                                onEliminarPublicacion(entidad)
+                                            },
+                                            modifier = Modifier.clickable {
+                                                publicacionSeleccionadaId = idPublicacion
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -302,9 +297,13 @@ fun PaginaPrincipalContent(
         // Diálogo a pantalla completa con el detalle de la publicación seleccionada
         publicacionSeleccionada?.let { entidad ->
             val esMioDetalle = uidActual.isNotBlank() && entidad.autorUid == uidActual
+            val avatarDetalle = uiState.avataresPorUid[entidad.autorUid]
+                .orEmpty()
+                .ifBlank { if (esMioDetalle) fotoUsuarioActual else "" }
+
             PublicacionDetalleDialog(
                 publicacion = entidad,
-                avatarUrl = if (esMioDetalle) fotoUsuarioActual else "",
+                avatarUrl = avatarDetalle,
                 usuarioUidActual = uidActual,
                 onMeGustaClick = {
                     onToggleMeGusta(entidad)
@@ -580,6 +579,7 @@ private fun EstadoTablonVacio(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun PaginaPrincipalPreview() {
+    val ahora = System.currentTimeMillis()
     val usuarioEjemplo = Usuario(
         nombre = "Lucía Fernández",
         inicial = "L",
@@ -598,11 +598,11 @@ fun PaginaPrincipalPreview() {
             autorUid = "u_lucia",
             autor = "Lucía Fernández",
             inicial = "L",
-            tiempoYUbica = "Hace 2 h · Portal 1, 4ºC",
+            tiempoYUbica = "",
             contenido = "¡Buenas vecin@s! Este sábado organizamos una quedada en el parque.",
             meGusta = 24,
             comentarios = 6,
-            timestamp = 2L
+            timestamp = ahora - 2 * 3_600_000L
         ),
         PublicacionEntidad(
             id = 2,
@@ -611,11 +611,11 @@ fun PaginaPrincipalPreview() {
             autorUid = "u_carlos",
             autor = "Carlos Ruiz",
             inicial = "C",
-            tiempoYUbica = "Hace 5 h · Portal 3, 2ºA",
+            tiempoYUbica = "",
             contenido = "¿Alguien sabe a qué hora vienen a revisar la caldera?",
             meGusta = 4,
             comentarios = 8,
-            timestamp = 1L
+            timestamp = ahora - 5 * 3_600_000L
         )
     )
     RadioPatioTheme {

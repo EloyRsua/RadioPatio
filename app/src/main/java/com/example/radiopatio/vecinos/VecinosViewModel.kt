@@ -10,13 +10,12 @@ import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.comunidad.model.SolicitudIngresoVecino
 import com.example.radiopatio.comunidad.model.SolicitudTraspasoAdmin
-import com.example.radiopatio.informacionUsuario.ROL_PRESIDENTE
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.ROL_PRESIDENTE
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 

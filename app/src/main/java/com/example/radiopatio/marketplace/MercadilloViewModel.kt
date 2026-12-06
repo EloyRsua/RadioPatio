@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.radiopatio.comunidad.data.ComunidadRepository
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.usuarios.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,6 +36,7 @@ data class MercadilloUiState(
     val comunidadActualId: String = "",
     val comunidadNombre: String = "",
     val usuarioActual: Usuario? = null,
+    val esAdmin: Boolean = false,
     val currentUid: String = "",
     val productosTotales: List<Producto> = emptyList(),
     val actualizacion: EstadoActualizacion = EstadoActualizacion.Inactivo
@@ -74,7 +75,6 @@ class MercadilloViewModelFactory(
     private val comunidadRepository: ComunidadRepository
 ) : ViewModelProvider.Factory {
 
-
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MercadilloViewModel::class.java)) {
@@ -111,7 +111,7 @@ class MercadilloViewModel(
         observarUsuarioYComunidad()
     }
 
-    private fun observarProductosDesdeRoom(){
+    private fun observarProductosDesdeRoom() {
         viewModelScope.launch {
             mercadilloRepository.observarProductos().collect { productos ->
                 uiState = uiState.copy(productosTotales = productos)
@@ -141,6 +141,7 @@ class MercadilloViewModel(
 
                     uiState = uiState.copy(
                         usuarioActual = usuario,
+                        esAdmin = usuario?.esAdministradorFincas == true,
                         comunidadActualId = comId,
                         comunidadNombre = nombreCom,
                         currentUid = auth.currentUser?.uid.orEmpty()
@@ -183,7 +184,7 @@ class MercadilloViewModel(
     }
 
     fun onLimpiarError() {
-        if(uiState.actualizacion is EstadoActualizacion.Error){
+        if (uiState.actualizacion is EstadoActualizacion.Error) {
             uiState = uiState.copy(actualizacion = EstadoActualizacion.Inactivo)
         }
     }
@@ -279,9 +280,10 @@ class MercadilloViewModel(
     }
 
     /**
-     * Añade o quita un producto de favoritos
+     * Añade o quita un producto de favoritos. El administrador no puede dar me gusta.
      */
     fun toggleFavorito(producto: Producto) {
+        if (uiState.esAdmin) return
         val comId = producto.comunidadId.ifBlank { uiState.comunidadActualId }
         val uid = auth.currentUser?.uid.orEmpty()
         if (comId.isBlank() || producto.id.isBlank() || uid.isBlank()) return

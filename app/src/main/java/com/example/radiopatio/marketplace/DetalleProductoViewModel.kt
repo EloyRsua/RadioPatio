@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.radiopatio.mensajeria.Conversacion
+import com.example.radiopatio.mensajeria.model.Conversacion
 import com.example.radiopatio.usuarios.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -21,6 +21,7 @@ data class DetalleProductoUiState(
     val producto: Producto? = null,
     val esPropietario: Boolean = false,
     val esComprador: Boolean = false,
+    val esAdmin: Boolean = false,
     val esFavorito: Boolean = false,
     val diasRestantes: Long = 0L,
     val conversacionesProducto: List<Conversacion> = emptyList(),
@@ -63,8 +64,17 @@ class DetalleProductoViewModel(
     private var conversacionesListener: ListenerRegistration? = null
 
     init {
+        observarUsuarioActual()
         observarProducto()
         cargarProductoSiFalta()
+    }
+
+    private fun observarUsuarioActual() {
+        viewModelScope.launch {
+            userRepository.observarUsuarioActual().collect { usuario ->
+                uiState = uiState.copy(esAdmin = usuario?.esAdministradorFincas == true)
+            }
+        }
     }
 
     /**
@@ -117,7 +127,9 @@ class DetalleProductoViewModel(
     private fun cargarProductoSiFalta() {
         if (productoId.isBlank()) return
         viewModelScope.launch {
-            val comId = userRepository.getCurrentUserData().getOrNull()?.comunidadId.orEmpty()
+            val usuario = userRepository.getCurrentUserData().getOrNull()
+            val comId = usuario?.comunidadId.orEmpty()
+            uiState = uiState.copy(esAdmin = usuario?.esAdministradorFincas == true)
             mercadilloRepository.refrescarProductoPorId(productoId, comId)
         }
     }
@@ -202,9 +214,10 @@ class DetalleProductoViewModel(
     }
 
     /**
-     * Añade o quita el producto de favoritos.
+     * Añade o quita el producto de favoritos. El administrador no puede dar me gusta.
      */
     fun toggleFavorito() {
+        if (uiState.esAdmin) return
         val prod = uiState.producto ?: return
         val uid = currentUid.ifBlank { return }
         val comId = prod.comunidadId.ifBlank { return }

@@ -1,6 +1,5 @@
 package com.example.radiopatio.marketplace
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -36,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,9 +51,6 @@ import com.example.radiopatio.ui.theme.TextoSecundario
 import com.example.radiopatio.ui.theme.VerdePrecio
 import com.example.radiopatio.ui.theme.VerdePrincipal
 import com.example.radiopatio.ui.theme.VerdeSecundario
-import com.google.firebase.auth.FirebaseAuth
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 
 /**
  * Componente visual para la tarjeta de un producto en el mercadillo
@@ -63,11 +60,13 @@ fun TarjetaProducto(
     producto: Producto,
     currentUid: String,
     modifier: Modifier = Modifier,
+    esAdmin: Boolean = false,
     onClick: () -> Unit,
     onEliminarClick: () -> Unit = {},
     onFavoritoClick: () -> Unit = {},
 ) {
     val esMiProducto = currentUid.isNotBlank() && (producto.vendedorUid == currentUid)
+    val bloquearMeGusta = esMiProducto || esAdmin
     val esFavorito = producto.esFavoritoDe(currentUid)
     var mostrarDialogoEliminar by remember { mutableStateOf(false) }
 
@@ -161,8 +160,8 @@ fun TarjetaProducto(
             // Contador y Botón de Favorito en la esquina superior derecha
             val totalLikes = producto.likes.size
 
-            if (esMiProducto) {
-                // Si es mi producto, solo muestro los likes que lleva (si tiene alguno), sin botón de click
+            if (bloquearMeGusta) {
+                // Si es mi producto o el usuario es administrador, mostramos solo el contador informativo sin click
                 if (totalLikes > 0) {
                     Surface(
                         color = Color.White.copy(alpha = 0.9f),
@@ -192,7 +191,7 @@ fun TarjetaProducto(
                     }
                 }
             } else {
-                // Si es producto de otro vecino, es un botón interactivo con icono + contador
+                // Si es producto de otro vecino y no es administrador, es un botón interactivo con icono + contador
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)

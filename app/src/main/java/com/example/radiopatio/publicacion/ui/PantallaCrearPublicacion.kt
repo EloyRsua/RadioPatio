@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.radiopatio.data.PublicacionEntidad
 import com.example.radiopatio.ui.DiceBearAvatars
+import kotlinx.coroutines.delay
 
 @Composable
 fun PublicacionDetalleDialog(
@@ -36,7 +37,6 @@ fun PublicacionDetalleDialog(
     avatarUrl: String = "",
     onDismiss: () -> Unit
 ) {
-
     // Calculamos si el usuario actual ya le dio me gusta
     val haDadoMeGusta = usuarioUidActual.isNotBlank() &&
             publicacion.likesUids.split(",").contains(usuarioUidActual)
@@ -50,6 +50,22 @@ fun PublicacionDetalleDialog(
             tamanoPx = 160
         )
     }
+
+    var ahoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(publicacion.timestamp) {
+        ahoraMillis = System.currentTimeMillis()
+        while (true) {
+            delay(60_000L)
+            ahoraMillis = System.currentTimeMillis()
+        }
+    }
+
+    val textoTiempo = formatearTiempoDetalle(
+        timestampMillis = publicacion.timestamp,
+        fallback = publicacion.tiempoYUbica,
+        ahoraMillis = ahoraMillis
+    )
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -130,11 +146,13 @@ fun PublicacionDetalleDialog(
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
                         )
-                        Text(
-                            text = publicacion.tiempoYUbica,
-                            fontSize = 13.sp,
-                            color = Color(0xFF64748B)
-                        )
+                        if (textoTiempo.isNotBlank()) {
+                            Text(
+                                text = textoTiempo,
+                                fontSize = 13.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
                     }
                 }
 
@@ -201,5 +219,27 @@ fun PublicacionDetalleDialog(
                 }
             }
         }
+    }
+}
+
+private fun formatearTiempoDetalle(
+    timestampMillis: Long,
+    fallback: String,
+    ahoraMillis: Long
+): String {
+    if (timestampMillis <= 0L) return fallback
+
+    val diferenciaMs = (ahoraMillis - timestampMillis).coerceAtLeast(0L)
+    val segundos = diferenciaMs / 1000L
+    val minutos = segundos / 60L
+    val horas = minutos / 60L
+    val dias = horas / 24L
+
+    return when {
+        segundos < 60L -> "Ahora mismo"
+        minutos < 60L -> "Hace $minutos min"
+        horas < 24L -> "Hace $horas h"
+        dias == 1L -> "Ayer"
+        else -> "Hace $dias d"
     }
 }
