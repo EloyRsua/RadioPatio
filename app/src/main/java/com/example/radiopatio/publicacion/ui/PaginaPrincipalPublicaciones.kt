@@ -39,9 +39,9 @@ import com.example.radiopatio.R
 import com.example.radiopatio.RadioPatioApplication
 import com.example.radiopatio.data.PublicacionEntidad
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.publicacion.model.Publicacion
 import com.example.radiopatio.publicacion.ui.components.PublicacionDetalleDialog
 import com.example.radiopatio.publicacion.ui.components.TarjetaPublicacion
-import com.example.radiopatio.publicacion.model.Publicacion
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -275,7 +275,7 @@ fun PaginaPrincipalContent(
                                         publicacion = Publicacion(
                                             autor = entidad.autor,
                                             inicial = entidad.inicial,
-                                            tiempoYUbica = entidad.tiempoYUbica,
+                                            fechaCreacion = entidad.timestamp,
                                             contenido = entidad.contenido,
                                             meGusta = entidad.meGusta,
                                             comentarios = entidad.comentarios
@@ -584,6 +584,7 @@ private fun EstadoTablonVacio(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun PaginaPrincipalPreview() {
+    val ahora = System.currentTimeMillis()
     val usuarioEjemplo = Usuario(
         nombre = "Lucía Fernández",
         inicial = "L",
@@ -602,11 +603,11 @@ fun PaginaPrincipalPreview() {
             autorUid = "u_lucia",
             autor = "Lucía Fernández",
             inicial = "L",
-            tiempoYUbica = "Hace 2 h · Portal 1, 4ºC",
+            tiempoYUbica = "",
             contenido = "¡Buenas vecin@s! Este sábado organizamos una quedada en el parque.",
             meGusta = 24,
             comentarios = 6,
-            timestamp = 2L
+            timestamp = ahora - 2 * 3_600_000L
         ),
         PublicacionEntidad(
             id = 2,
@@ -615,11 +616,11 @@ fun PaginaPrincipalPreview() {
             autorUid = "u_carlos",
             autor = "Carlos Ruiz",
             inicial = "C",
-            tiempoYUbica = "Hace 5 h · Portal 3, 2ºA",
+            tiempoYUbica = "",
             contenido = "¿Alguien sabe a qué hora vienen a revisar la caldera?",
             meGusta = 4,
             comentarios = 8,
-            timestamp = 1L
+            timestamp = ahora - 5 * 3_600_000L
         )
     )
     RadioPatioTheme {
