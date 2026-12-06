@@ -1,5 +1,6 @@
 package com.example.radiopatio.marketplace
 
+import android.net.Uri
 import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.producto.ProductoDao
@@ -8,14 +9,16 @@ import com.example.radiopatio.notificacion.NotificacionesHelper
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.tasks.await
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 /**
  * Repositorio de Cloud Firestore para el módulo de Mercadillo dentro de la subcolección
@@ -24,7 +27,8 @@ import java.util.Locale
  */
 class MercadilloRepository(
     private val productoDao: ProductoDao,
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val storage: FirebaseStorage = FirebaseStorage.getInstance()
 ) {
 
     private fun coleccionProductos(comunidadId: String): CollectionReference =
@@ -47,8 +51,8 @@ class MercadilloRepository(
     }
 
     // 2. Actualizacion desde firestore hacia room
-    suspend fun actualizarProductos(comunidadId: String){
-        if(comunidadId.isBlank()){
+    suspend fun actualizarProductos(comunidadId: String) {
+        if (comunidadId.isBlank()) {
             productoDao.eliminarTodos()
             return
         }
@@ -61,10 +65,50 @@ class MercadilloRepository(
         }
 
         productoDao.sustituirTodos(entidades)
-
     }
 
     // 3. Operaciones de escritura
+
+    private suspend fun subirFotosProducto(
+        fotosUris: List<String>,
+        comunidadId: String,
+        productoId: String
+    ): List<String> {
+        if (fotosUris.isEmpty()) return emptyList()
+
+        val urlsSubidas = mutableListOf<String>()
+        for (rawUri in fotosUris) {
+            if (rawUri.isBlank()) continue
+
+            if (rawUri.startsWith("http://") || rawUri.startsWith("https://")) {
+                urlsSubidas.add(rawUri)
+                continue
+            }
+
+            val uri = Uri.parse(rawUri)
+            val archivoRef = storage.reference
+                .child("comunidades/$comunidadId/productos/$productoId/${UUID.randomUUID()}.jpg")
+
+            archivoRef.putFile(uri).await()
+            val downloadUrl = archivoRef.downloadUrl.await().toString()
+            urlsSubidas.add(downloadUrl)
+        }
+        return urlsSubidas
+    }
+
+    private suspend fun eliminarFotosProducto(urlsFotos: List<String>) {
+        for (url in urlsFotos) {
+            if (url.isBlank()) continue
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                try {
+                    storage.getReferenceFromUrl(url).delete().await()
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo borrar la foto en Storage: $url", e)
+                }
+            }
+        }
+    }
+
     /**
      * Publica un nuevo anuncio en `comunidades/{comunidadId}/productos`
      * asociándolo obligatoriamente a [comunidadId].
@@ -86,6 +130,11 @@ class MercadilloRepository(
             val docRef = coleccionProductos(comunidadId).document()
             val fechaCreacion = System.currentTimeMillis()
             val ubicacionLimpia = producto.ubicacion.trim().ifBlank { "Mi portal" }
+            val urlsFotos = subirFotosProducto(
+                fotosUris = producto.fotos,
+                comunidadId = comunidadId,
+                productoId = docRef.id
+            )
 
             val creado = producto.copy(
                 id = docRef.id,
@@ -94,6 +143,7 @@ class MercadilloRepository(
                 vendedorNombre = vendedorNombre,
                 ubicacion = ubicacionLimpia,
                 fechaCreacion = fechaCreacion,
+                fotos = urlsFotos,
                 estado = EstadoProducto.DISPONIBLE,
                 likes = emptyList()
             )
@@ -146,6 +196,7 @@ class MercadilloRepository(
         }
 
         return try {
+            eliminarFotosProducto(producto.fotos)
             coleccionProductos(comunidadIdActual)
                 .document(producto.id)
                 .delete()
@@ -187,13 +238,10 @@ class MercadilloRepository(
             val yaEsFavorito = likes.contains(usuarioUid)
 
             if (yaEsFavorito) {
-                // Quitar de favoritos
                 docRef.update("likes", FieldValue.arrayRemove(usuarioUid)).await()
             } else {
-                // Añadir a favoritos
                 docRef.update("likes", FieldValue.arrayUnion(usuarioUid)).await()
 
-                // Enviar notificacion
                 if (vendedorUid.isNotBlank()) {
                     NotificacionesHelper.enviarNotificacion(
                         destinatarioUid = vendedorUid,
@@ -380,7 +428,6 @@ class MercadilloRepository(
             var docSnapshot: DocumentSnapshot? = null
             var comIdEfectiva = comunidadId.orEmpty()
 
-            // 1. Probar en subcolección de la comunidad si se conoce
             if (comIdEfectiva.isNotBlank()) {
                 val subDoc = coleccionProductos(comIdEfectiva)
                     .document(productoId)
@@ -391,7 +438,6 @@ class MercadilloRepository(
                 }
             }
 
-            // 2. Si no se encontró, probar en la colección raíz (productos como el de la foto)
             if (docSnapshot == null) {
                 val rootDoc = db.collection(COLECCION_PRODUCTOS)
                     .document(productoId)
@@ -405,7 +451,6 @@ class MercadilloRepository(
                 }
             }
 
-            // 3. Si se encontró en Firestore, guardarlo en Room para que Flow notifique a la UI
             if (docSnapshot != null && docSnapshot.exists()) {
                 val entidad = documentToEntidad(docSnapshot, comIdEfectiva)
                 if (entidad != null) {
