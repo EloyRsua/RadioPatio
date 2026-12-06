@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.model
 
 data class Publicacion(
     val autor: String,

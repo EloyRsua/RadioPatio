@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.radiopatio.publicacion.model.Publicacion
 import com.example.radiopatio.ui.DiceBearAvatars
 
 @Composable

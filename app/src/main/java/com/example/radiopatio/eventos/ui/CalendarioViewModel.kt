@@ -7,7 +7,7 @@ import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.eventos.data.CalendarioRepository
 import com.example.radiopatio.eventos.model.CategoriaEvento
 import com.example.radiopatio.eventos.model.Evento
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

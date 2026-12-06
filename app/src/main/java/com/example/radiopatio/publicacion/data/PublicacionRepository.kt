@@ -1,8 +1,9 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.data
 
 import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.PublicacionEntidad
+import com.example.radiopatio.notificacion.NotificacionesHelper
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -12,7 +13,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
-import com.example.radiopatio.notificacion.NotificacionesHelper
 
 /**
  * Repositorio para gestionar las publicaciones del tablón en tiempo real con Cloud Firestore
@@ -30,7 +30,7 @@ class PublicacionRepository {
             .collection(COLECCION_PUBLICACIONES)
 
     /**
-     * Mapea un [DocumentSnapshot] de Firestore a [PublicacionEntidad].
+     * Mapea un [com.google.firebase.firestore.DocumentSnapshot] de Firestore a [com.example.radiopatio.data.PublicacionEntidad].
      */
     fun documentToPublicacion(doc: DocumentSnapshot): PublicacionEntidad? {
         val comunidadId = doc.getString("comunidadId") ?: return null
@@ -82,7 +82,11 @@ class PublicacionRepository {
                 .whereEqualTo("comunidadId", comunidadId)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        Log.e("PublicacionRepository", "Error escuchando publicaciones en ${subcoleccionRef.path}", error)
+                        Log.e(
+                            "PublicacionRepository",
+                            "Error escuchando publicaciones en ${subcoleccionRef.path}",
+                            error
+                        )
                         onError("Error de Firestore al cargar publicaciones: ${error.localizedMessage ?: error.code}")
                         if (!emitioAlMenosUnaVez) {
                             emitioAlMenosUnaVez = true
@@ -105,7 +109,11 @@ class PublicacionRepository {
                     trySend(publicaciones)
                 }
         } catch (e: Exception) {
-            Log.e("PublicacionRepository", "Excepción escuchando publicaciones en ${subcoleccionRef.path}", e)
+            Log.e(
+                "PublicacionRepository",
+                "Excepción escuchando publicaciones en ${subcoleccionRef.path}",
+                e
+            )
             onError("Error al conectar con Firestore: ${e.localizedMessage ?: "Error desconocido"}")
             if (!emitioAlMenosUnaVez) {
                 emitioAlMenosUnaVez = true
@@ -254,7 +262,7 @@ class PublicacionRepository {
                     NotificacionesHelper.enviarNotificacion(
                         destinatarioUid = autorUid,
                         titulo = "Nuevo me gusta en tu publicación",
-                        mensaje = 
+                        mensaje =
                         if (resumen.isNotBlank()) {
                             "A un vecino le ha gustado tu aviso: \"$resumen\"."
                         } else {

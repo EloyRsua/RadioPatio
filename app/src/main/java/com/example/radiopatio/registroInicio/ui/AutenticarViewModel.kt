@@ -1,4 +1,4 @@
-package com.example.radiopatio.registroInicio
+package com.example.radiopatio.registroInicio.ui
 
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -8,9 +8,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.radiopatio.comunidad.data.ComunidadRepository
-import com.example.radiopatio.informacionUsuario.ROL_ADMINISTRADOR_FINCAS
-import com.example.radiopatio.informacionUsuario.ROL_VECINO
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.ROL_ADMINISTRADOR_FINCAS
+import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.usuarios.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch

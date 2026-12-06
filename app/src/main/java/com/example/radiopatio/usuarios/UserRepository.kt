@@ -4,9 +4,9 @@ import android.net.Uri
 import android.util.Log
 import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.comunidad.data.ComunidadRepository
-import com.example.radiopatio.informacionUsuario.ROL_ADMINISTRADOR_FINCAS
-import com.example.radiopatio.informacionUsuario.ROL_VECINO
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.ROL_ADMINISTRADOR_FINCAS
+import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
+import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.DocumentSnapshot

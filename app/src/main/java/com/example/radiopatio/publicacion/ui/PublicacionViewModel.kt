@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +12,8 @@ import com.example.radiopatio.data.ComunidadEntidad
 import com.example.radiopatio.data.PublicacionDao
 import com.example.radiopatio.data.PublicacionEntidad
 import com.example.radiopatio.data.toEntidad
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.publicacion.data.PublicacionRepository
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

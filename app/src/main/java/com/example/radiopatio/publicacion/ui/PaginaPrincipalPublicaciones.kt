@@ -1,4 +1,4 @@
-package com.example.radiopatio.publicacion
+package com.example.radiopatio.publicacion.ui
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -38,7 +38,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiopatio.R
 import com.example.radiopatio.RadioPatioApplication
 import com.example.radiopatio.data.PublicacionEntidad
-import com.example.radiopatio.informacionUsuario.Usuario
+import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.publicacion.ui.components.PublicacionDetalleDialog
+import com.example.radiopatio.publicacion.ui.components.TarjetaPublicacion
+import com.example.radiopatio.publicacion.model.Publicacion
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -288,7 +291,8 @@ fun PaginaPrincipalContent(
                                             onEliminarPublicacion(entidad)
                                         },
                                         modifier = Modifier.clickable {
-                                            publicacionSeleccionadaId = entidad.firestoreId.ifBlank { "local-${entidad.id}" }
+                                            publicacionSeleccionadaId =
+                                                entidad.firestoreId.ifBlank { "local-${entidad.id}" }
                                         }
                                     )
                                 }

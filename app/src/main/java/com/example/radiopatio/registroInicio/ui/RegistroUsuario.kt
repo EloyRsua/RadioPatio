@@ -1,4 +1,4 @@
-package com.example.radiopatio.registroInicio
+package com.example.radiopatio.registroInicio.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.Image

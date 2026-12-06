@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.radiopatio.mensajeria.ChatViewModel
-import com.example.radiopatio.mensajeria.Conversacion
+import com.example.radiopatio.mensajeria.ui.ChatViewModel
+import com.example.radiopatio.mensajeria.model.Conversacion
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.ui.platform.LocalContext

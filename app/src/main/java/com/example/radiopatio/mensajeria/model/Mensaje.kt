@@ -1,4 +1,4 @@
-package com.example.radiopatio.mensajeria
+package com.example.radiopatio.mensajeria.model
 
 /**
  * Representa un mensaje individual dentro de una conversación.

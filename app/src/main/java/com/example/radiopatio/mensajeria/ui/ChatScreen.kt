@@ -1,4 +1,4 @@
-package com.example.radiopatio.mensajeria
+package com.example.radiopatio.mensajeria.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.radiopatio.mensajeria.model.Mensaje
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

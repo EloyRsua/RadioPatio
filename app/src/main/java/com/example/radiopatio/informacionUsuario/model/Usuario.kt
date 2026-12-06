@@ -1,4 +1,4 @@
-package com.example.radiopatio.informacionUsuario
+package com.example.radiopatio.informacionUsuario.model
 
 const val ROL_VECINO = "Vecino/a"
 const val ROL_PRESIDENTE = "Presidente"
