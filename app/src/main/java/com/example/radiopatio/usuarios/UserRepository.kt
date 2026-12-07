@@ -1,5 +1,6 @@
 package com.example.radiopatio.usuarios
 
+import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.example.radiopatio.comunidad.model.Comunidad
@@ -7,6 +8,7 @@ import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.informacionUsuario.model.ROL_ADMINISTRADOR_FINCAS
 import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.media.CloudinaryHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.DocumentSnapshot
@@ -14,7 +16,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -34,8 +35,6 @@ class UserRepository(
         get() = FirebaseFirestore.getInstance()
     private val auth: FirebaseAuth
         get() = FirebaseAuth.getInstance()
-    private val storage: FirebaseStorage
-        get() = FirebaseStorage.getInstance()
 
     /**
      * Convierte un [DocumentSnapshot] de la colección `users` en un modelo [Usuario].
@@ -263,17 +262,56 @@ class UserRepository(
     }
 
     /**
-     * Intenta subir la foto de perfil a Firebase Storage y devuelve la URL pública.
-     * Si no hay imagen o Storage falla, devuelve cadena vacía para usar avatar por inicial.
+     * Sube la foto de perfil a Cloudinary y devuelve su URL pública (`secure_url`)
+     * para guardarla en el documento del usuario en Firestore.
      */
-    suspend fun subirAvatarSiExiste(uid: String, photoUri: Uri?): String {
+    suspend fun subirAvatarSiExiste(
+        context: Context,
+        uid: String,
+        photoUri: Uri?
+    ): String {
         if (photoUri == null || uid.isBlank()) return ""
         return try {
-            val ref = storage.reference.child("avatars/$uid.jpg")
-            ref.putFile(photoUri).await()
-            ref.downloadUrl.await().toString()
-        } catch (_: Exception) {
+            CloudinaryHelper.subirUri(
+                context = context,
+                uri = photoUri,
+                carpeta = "avatars/$uid"
+            )
+        } catch (error: Exception) {
+            Log.w("UserRepository", "No se pudo subir el avatar a Cloudinary: ${error.message}", error)
             ""
+        }
+    }
+
+    /**
+     * Actualiza el `photoUrl` del usuario en Firestore y, si se proporciona una `Uri` local,
+     * la sube antes a Cloudinary.
+     */
+    suspend fun actualizarFotoPerfilUsuario(
+        context: Context,
+        uid: String,
+        photoUri: Uri? = null,
+        urlDirecta: String = ""
+    ): Result<String> {
+        if (uid.isBlank()) {
+            return Result.failure(IllegalArgumentException("Usuario no autenticado."))
+        }
+
+        return try {
+            val urlFinal = when {
+                photoUri != null -> subirAvatarSiExiste(context, uid, photoUri)
+                urlDirecta.isNotBlank() -> urlDirecta.trim()
+                else -> ""
+            }
+
+            db.collection(COLECCION_USERS)
+                .document(uid)
+                .set(mapOf("photoUrl" to urlFinal), SetOptions.merge())
+                .await()
+
+            Result.success(urlFinal)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
@@ -356,8 +394,8 @@ class UserRepository(
                 tipoCuentaAnterior.equals(ROL_ADMINISTRADOR_FINCAS, ignoreCase = true)
             ) {
                 val yaPertenece = snapshotAnterior.getString("comunidadId") == comunidadId ||
-                    comunidadId in ((snapshotAnterior.get("comunidadesIds") as? List<*>)
-                        ?.mapNotNull { it as? String } ?: emptyList())
+                        comunidadId in ((snapshotAnterior.get("comunidadesIds") as? List<*>)
+                    ?.mapNotNull { it as? String } ?: emptyList())
                 return if (yaPertenece) {
                     cambiarComunidadActivaAdministrador(
                         Comunidad(id = comunidadId, nombre = comunidadNombre)
@@ -448,8 +486,8 @@ class UserRepository(
                 ?: emptyList()
             val adminEnCom = comSnap.getString("administradorUid")?.trim().orEmpty()
             val pertenece = comunidad.id in comunidades ||
-                snap.getString("comunidadId") == comunidad.id ||
-                adminEnCom == currentUser.uid
+                    snap.getString("comunidadId") == comunidad.id ||
+                    adminEnCom == currentUser.uid
 
             if (!pertenece) {
                 return Result.failure(SecurityException("No administras esta comunidad."))

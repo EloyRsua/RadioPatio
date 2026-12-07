@@ -1,5 +1,6 @@
 package com.example.radiopatio.registroInicio.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,6 +112,7 @@ class AutenticarViewModel(
     }
 
     fun registrarNuevoUsuario(
+        context: Context,
         nombre: String,
         apellidos: String,
         vivienda: String,
@@ -133,7 +135,7 @@ class AutenticarViewModel(
                 val authResult = auth.createUserWithEmailAndPassword(email, pass).await()
                 val uid = authResult.user?.uid ?: throw IllegalStateException("No se pudo obtener el UID")
 
-                val photoUrl = userRepository.subirAvatarSiExiste(uid, photoUri)
+                val photoUrl = userRepository.subirAvatarSiExiste(context, uid, photoUri)
                 var mensajeBienvenida = "¡Bienvenido a RadioPatio, $nombre!"
 
                 if (esAdmin) {
