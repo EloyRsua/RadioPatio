@@ -428,6 +428,7 @@ fun RegistroNuevoUsuario(
                     }
 
                     viewModel.registrarNuevoUsuario(
+                        context = context,
                         nombre = nombreLimpio,
                         apellidos = apellidosLimpios,
                         vivienda = viviendaFinal,

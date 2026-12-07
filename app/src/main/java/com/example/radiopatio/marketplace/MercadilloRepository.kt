@@ -1,24 +1,24 @@
 package com.example.radiopatio.marketplace
 
+import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.producto.ProductoDao
 import com.example.radiopatio.data.producto.ProductoEntidad
+import com.example.radiopatio.media.CloudinaryHelper
 import com.example.radiopatio.notificacion.NotificacionesHelper
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 
 /**
  * Repositorio de Cloud Firestore para el módulo de Mercadillo dentro de la subcolección
@@ -27,8 +27,7 @@ import java.util.UUID
  */
 class MercadilloRepository(
     private val productoDao: ProductoDao,
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-    private val storage: FirebaseStorage = FirebaseStorage.getInstance()
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
     private fun coleccionProductos(comunidadId: String): CollectionReference =
@@ -70,43 +69,30 @@ class MercadilloRepository(
     // 3. Operaciones de escritura
 
     private suspend fun subirFotosProducto(
+        context: Context?,
         fotosUris: List<String>,
         comunidadId: String,
         productoId: String
     ): List<String> {
         if (fotosUris.isEmpty()) return emptyList()
+        val ctx = context ?: return fotosUris.filter { it.startsWith("http://") || it.startsWith("https://") }
 
-        val urlsSubidas = mutableListOf<String>()
-        for (rawUri in fotosUris) {
-            if (rawUri.isBlank()) continue
-
+        return fotosUris.mapNotNull { rawUri ->
+            if (rawUri.isBlank()) return@mapNotNull null
             if (rawUri.startsWith("http://") || rawUri.startsWith("https://")) {
-                urlsSubidas.add(rawUri)
-                continue
+                rawUri
+            } else {
+                CloudinaryHelper.subirUri(
+                    context = ctx,
+                    uri = Uri.parse(rawUri),
+                    carpeta = "comunidades/$comunidadId/productos/$productoId"
+                )
             }
-
-            val uri = Uri.parse(rawUri)
-            val archivoRef = storage.reference
-                .child("comunidades/$comunidadId/productos/$productoId/${UUID.randomUUID()}.jpg")
-
-            archivoRef.putFile(uri).await()
-            val downloadUrl = archivoRef.downloadUrl.await().toString()
-            urlsSubidas.add(downloadUrl)
         }
-        return urlsSubidas
     }
 
-    private suspend fun eliminarFotosProducto(urlsFotos: List<String>) {
-        for (url in urlsFotos) {
-            if (url.isBlank()) continue
-            if (url.startsWith("http://") || url.startsWith("https://")) {
-                try {
-                    storage.getReferenceFromUrl(url).delete().await()
-                } catch (e: Exception) {
-                    Log.w(TAG, "No se pudo borrar la foto en Storage: $url", e)
-                }
-            }
-        }
+    private fun eliminarFotosProducto(urlsFotos: List<String>) {
+        // Sin Firebase Storage, la limpieza se realiza eliminando el documento en Firestore y Room.
     }
 
     /**
@@ -117,7 +103,8 @@ class MercadilloRepository(
         producto: Producto,
         comunidadId: String,
         vendedorUid: String,
-        vendedorNombre: String
+        vendedorNombre: String,
+        context: Context? = null
     ): Result<Producto> {
         if (comunidadId.isBlank()) {
             return Result.failure(IllegalStateException("Debes pertenecer a una comunidad para publicar anuncios."))
@@ -131,6 +118,7 @@ class MercadilloRepository(
             val fechaCreacion = System.currentTimeMillis()
             val ubicacionLimpia = producto.ubicacion.trim().ifBlank { "Mi portal" }
             val urlsFotos = subirFotosProducto(
+                context = context,
                 fotosUris = producto.fotos,
                 comunidadId = comunidadId,
                 productoId = docRef.id
