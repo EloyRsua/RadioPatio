@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.data
 
 import android.content.Context
 import android.net.Uri
@@ -6,6 +6,9 @@ import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.producto.ProductoDao
 import com.example.radiopatio.data.producto.ProductoEntidad
+import com.example.radiopatio.marketplace.model.CategoriaProducto
+import com.example.radiopatio.marketplace.model.EstadoProducto
+import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.media.CloudinaryHelper
 import com.example.radiopatio.notificacion.NotificacionesHelper
 import com.google.firebase.firestore.CollectionReference

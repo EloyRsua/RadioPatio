@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.detalleProducto
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.marketplace.model.CategoriaProducto
+import com.example.radiopatio.marketplace.model.EstadoProducto
+import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.mensajeria.model.Conversacion
 import com.example.radiopatio.mensajeria.ui.ChatViewModel
 import kotlinx.coroutines.delay
@@ -383,7 +386,7 @@ fun DetalleProductoContent(
                                     Spacer(modifier = Modifier.height(6.dp))
 
                                     Text(
-                                        "Cuando el vecino te entregue el producto, confirma la recepción aquí. Si pasan los días y no se entrega, se autocompletará.",
+                                        text = "Cuando quedes con el vecino y recibas el artículo en mano, pídele su código PIN de 4 dígitos e introdúcelo aquí. Si vence el plazo sin validarlo, la reserva se cancelará automáticamente.",
                                         fontSize = 12.sp,
                                         color = Color(0xFF78350F)
                                     )
@@ -548,7 +551,7 @@ fun DetalleProductoContent(
                                     Spacer(modifier = Modifier.height(10.dp))
 
                                     Text(
-                                        text = "Tienes ${uiState.diasRestantes} días para entregarlo en mano.",
+                                        text = "Tienes ${uiState.diasRestantes} días para realizar la entrega antes de que caduque la reserva.",
                                         fontSize = 13.sp,
                                         color = TextoSecundario
                                     )
@@ -724,9 +727,9 @@ fun DetalleProductoContent(
             text = {
                 Text(
                     if (uiState.producto?.esParaComprar == true)
-                        "¿Quieres comprar este artículo? El vendedor dispondrá de ${plazo} días para entregártelo."
+                        "¿Quieres reservar este artículo? Se generará un PIN de entrega y dispondréis de $plazo días para completar el intercambio."
                     else
-                        "¿Quieres solicitar el préstamo de este artículo? El dueño dispondrá de ${plazo} días para entregártelo y dispondrás de él durante ${uiState.producto?.diasPrestamo ?: 7} días."
+                        "¿Quieres solicitar el préstamo de este artículo? Dispondréis de $plazo días para la entrega con PIN y podrás usarlo durante ${uiState.producto?.diasPrestamo ?: 7} días."
                 )
             },
             confirmButton = {

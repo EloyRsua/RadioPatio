@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.principal
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +8,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.marketplace.data.MercadilloRepository
+import com.example.radiopatio.marketplace.model.CategoriaProducto
+import com.example.radiopatio.marketplace.model.EstadoProducto
+import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.usuarios.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -186,77 +190,6 @@ class MercadilloViewModel(
     fun onLimpiarError() {
         if (uiState.actualizacion is EstadoActualizacion.Error) {
             uiState = uiState.copy(actualizacion = EstadoActualizacion.Inactivo)
-        }
-    }
-
-    /**
-     * Publicación completa utilizada por PantallaCrearProducto (soporte de fotos y datos avanzados).
-     * Se guarda directamente en comunidades/{comunidadId}/productos.
-     */
-    fun publicarNuevoProducto(
-        titulo: String,
-        descripcion: String,
-        precio: String,
-        esParaComprar: Boolean,
-        categoria: CategoriaProducto,
-        marca: String,
-        color: String,
-        estadoUso: String,
-        fotosUris: List<String>,
-        plazoDias: Int,
-        onSuccess: () -> Unit
-    ) {
-        viewModelScope.launch {
-            val usuario = userRepository.getCurrentUserData().getOrNull() ?: uiState.usuarioActual
-            val comId = usuario?.comunidadId.orEmpty().ifBlank { uiState.comunidadActualId }
-
-            if (comId.isBlank()) {
-                uiState = uiState.copy(
-                    actualizacion = EstadoActualizacion.Error(
-                        "Debes pertenecer a una comunidad para publicar anuncios."
-                    )
-                )
-                return@launch
-            }
-
-            val ubicacionReal = usuario?.vivienda?.ifBlank { "Mi portal" } ?: "Mi portal"
-            val uid = auth.currentUser?.uid.orEmpty()
-            val nombreVendedor = usuario?.nombre.orEmpty()
-
-            val nuevoProducto = Producto(
-                titulo = titulo,
-                descripcion = descripcion,
-                precio = precio,
-                ubicacion = ubicacionReal,
-                categoriaProducto = categoria,
-                esParaComprar = esParaComprar,
-                comunidadId = comId,
-                vendedorUid = uid,
-                vendedorNombre = nombreVendedor,
-                marca = marca,
-                color = color,
-                estadoUso = estadoUso,
-                fotos = fotosUris,
-                estado = EstadoProducto.DISPONIBLE,
-                plazoDiasEntrega = 7,
-                diasPrestamo = plazoDias,
-                likes = emptyList()
-            )
-
-            mercadilloRepository.crearProducto(
-                producto = nuevoProducto,
-                comunidadId = comId,
-                vendedorUid = uid,
-                vendedorNombre = nombreVendedor
-            ).onSuccess {
-                onSuccess()
-            }.onFailure { e ->
-                uiState = uiState.copy(
-                    actualizacion = EstadoActualizacion.Error(
-                        e.localizedMessage ?: "Error al publicar el producto"
-                    )
-                )
-            }
         }
     }
 

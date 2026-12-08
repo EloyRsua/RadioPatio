@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.principal.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +43,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.radiopatio.marketplace.model.CategoriaProducto
+import com.example.radiopatio.marketplace.model.EstadoProducto
+import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.ui.theme.AzulPrincipal
 import com.example.radiopatio.ui.theme.BordeGris
 import com.example.radiopatio.ui.theme.FondoSuaveVerde

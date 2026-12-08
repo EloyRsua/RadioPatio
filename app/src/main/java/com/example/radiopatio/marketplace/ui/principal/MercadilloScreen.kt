@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.principal
 
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,6 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.marketplace.model.CategoriaProducto
+import com.example.radiopatio.marketplace.model.Producto
+import com.example.radiopatio.marketplace.ui.principal.components.BuscadorMercadillo
+import com.example.radiopatio.marketplace.ui.principal.components.SelectorModoMercadillo
+import com.example.radiopatio.marketplace.ui.principal.components.TarjetaProducto
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 
 /**

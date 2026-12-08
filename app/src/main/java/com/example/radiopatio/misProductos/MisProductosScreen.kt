@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.radiopatio.RadioPatioApplication
-import com.example.radiopatio.marketplace.EstadoProducto
-import com.example.radiopatio.marketplace.Producto
+import com.example.radiopatio.marketplace.model.EstadoProducto
+import com.example.radiopatio.marketplace.model.Producto
 
 private val AzulPrincipal = Color(0xFF133E54)
 private val VerdeBoton = Color(0xFF0F8A5F)

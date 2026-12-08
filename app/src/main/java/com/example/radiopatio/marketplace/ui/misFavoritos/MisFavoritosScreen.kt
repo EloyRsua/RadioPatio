@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.misFavoritos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.marketplace.ui.principal.components.TarjetaProducto
 
 // Colores de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)

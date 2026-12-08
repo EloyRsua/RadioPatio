@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.model
 
 // Definimos las categorías posibles
 enum class CategoriaProducto(val nombre: String) {

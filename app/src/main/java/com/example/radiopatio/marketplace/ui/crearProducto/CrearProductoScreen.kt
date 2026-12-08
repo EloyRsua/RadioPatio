@@ -1,10 +1,11 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.crearProducto
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +35,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.marketplace.model.CategoriaProducto
 
 // Colores oficiales de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)
@@ -46,87 +49,87 @@ private val BordeSuave = Color(0xFFE2E8F0)
 
 @Composable
 fun CrearProductoScreen(
-    onVolver: () -> Unit,
-    onPublicar: (
-        titulo: String,
-        descripcion: String,
-        precio: String,
-        esParaComprar: Boolean,
-        categoria: CategoriaProducto,
-        marca: String,
-        color: String,
-        estadoUso: String,
-        fotosUris: List<String>,
-        plazoDias: Int
-    ) -> Unit
+    onVolver: () -> Unit
 ){
+    val context = LocalContext.current
+    val app = context.applicationContext as RadioPatioApplication
+
+    val viewModel: CrearProductoViewModel = viewModel(
+        factory = CrearProductoViewModelFactory(
+            mercadilloRepository = app.mercadilloRepository,
+            userRepository = app.userRepository
+        )
+    )
+
+    val uiState = viewModel.uiState
+
+    LaunchedEffect(uiState.errorMensaje) {
+        val error = uiState.errorMensaje
+        if (error != null) {
+            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            viewModel.limpiarError()
+        }
+    }
+
     CrearProductoContent(
+        uiState = uiState,
         onVolver = onVolver,
-        onPublicar = onPublicar
+        onTituloChange = viewModel::onTituloChange,
+        onDescripcionChange = viewModel::onDescripcionChange,
+        onPrecioChange = viewModel::onPrecioChange,
+        onDiasPrestamoChange = viewModel::onDiasPrestamoChange,
+        onModoChange = viewModel::onModoChange,
+        onCategoriaChange = viewModel::onCategoriaChange,
+        onMarcaChange = viewModel::onMarcaChange,
+        onColorChange = viewModel::onColorChange,
+        onEstadoUsoChange = viewModel::onEstadoUsoChange,
+        onAgregarFoto = viewModel::agregarFoto,
+        onEliminarFoto = viewModel::eliminarFoto,
+        onPublicarClick = {
+            viewModel.publicarProducto(context = context, onSuccess = onVolver)
+        }
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrearProductoContent(
+    uiState: CrearProductoUiState,
     onVolver: () -> Unit,
-    onPublicar: (
-        titulo: String,
-        descripcion: String,
-        precio: String,
-        esParaComprar: Boolean,
-        categoria: CategoriaProducto,
-        marca: String,
-        color: String,
-        estadoUso: String,
-        fotosUris: List<String>,
-        plazoDias: Int
-    ) -> Unit
+    onTituloChange: (String) -> Unit = {},
+    onDescripcionChange: (String) -> Unit = {},
+    onPrecioChange: (String) -> Unit = {},
+    onDiasPrestamoChange: (String) -> Unit = {},
+    onModoChange: (Boolean) -> Unit = {},
+    onCategoriaChange: (CategoriaProducto) -> Unit = {},
+    onMarcaChange: (String) -> Unit = {},
+    onColorChange: (String) -> Unit = {},
+    onEstadoUsoChange: (String) -> Unit = {},
+    onAgregarFoto: (Uri) -> Unit = {},
+    onEliminarFoto: (Uri) -> Unit = {},
+    onPublicarClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
-
-    var titulo by remember { mutableStateOf("") }
-    var descripcion by remember { mutableStateOf("") }
-    var precio by remember { mutableStateOf("") }
-    var diasPrestamo by remember { mutableStateOf("") }
-    var esParaComprar by remember { mutableStateOf(true) }
-    var categoriaSeleccionada by remember { mutableStateOf(CategoriaProducto.TODOS) }
     var menuCategoriasExpandido by remember { mutableStateOf(false) }
-    var marca by remember { mutableStateOf("") }
-    var colorArticulo by remember { mutableStateOf("") }
-    var estadoUsoSeleccionado by remember { mutableStateOf("Buen estado") }
 
-    // Lista de fotos
-    val listaFotos = remember { mutableStateListOf<Any>() }
-
-    // Launcher para galería
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if(uri != null){
-            val uriCopiada = copiarUriACache(context, uri)
-            listaFotos.add(uriCopiada)
+        if (uri != null) {
+            onAgregarFoto(copiarUriACache(context, uri))
         }
     }
 
-    // Launcher para cámara directa
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
-            val uriFoto = guardarBitmapEnCache(context, bitmap)
-            listaFotos.add(uriFoto) // Ahora siempre se añade un Uri
+            onAgregarFoto(guardarBitmapEnCache(context, bitmap))
         }
     }
 
     val listaEstados = listOf("Nuevo con etiquetas", "Como nuevo", "Buen estado", "Usado")
     val categoriasDisponibles = CategoriaProducto.entries.filter { it != CategoriaProducto.TODOS }
-
-    var intentoPublicar by remember { mutableStateOf(false) }
-    var publicando by remember { mutableStateOf(false) }
-
-    val errorTitulo = intentoPublicar && titulo.isBlank()
-    val errorPrecio = intentoPublicar && esParaComprar && precio.isBlank()
 
     Scaffold(
         topBar = {
@@ -158,30 +161,31 @@ fun CrearProductoContent(
             Text("¿Qué deseas hacer con el artículo?", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextoPrincipal)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    onClick = { esParaComprar = true },
+                    onClick = { onModoChange(true) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (esParaComprar) AzulPrincipal else Color.White,
-                        contentColor = if (esParaComprar) Color.White else AzulPrincipal
+                        containerColor = if (uiState.esParaComprar) AzulPrincipal else Color.White,
+                        contentColor = if (uiState.esParaComprar) Color.White else AzulPrincipal
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    border = if (!esParaComprar) androidx.compose.foundation.BorderStroke(1.dp, BordeSuave) else null
+                    border = if (!uiState.esParaComprar) BorderStroke(1.dp, BordeSuave) else null
                 ) {
                     Text("Poner en Venta")
                 }
                 Button(
-                    onClick = { esParaComprar = false },
+                    onClick = { onModoChange(false) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!esParaComprar) VerdeBoton else Color.White,
-                        contentColor = if (!esParaComprar) Color.White else VerdeBoton
+                        containerColor = if (!uiState.esParaComprar) VerdeBoton else Color.White,
+                        contentColor = if (!uiState.esParaComprar) Color.White else VerdeBoton
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    border = if (esParaComprar) androidx.compose.foundation.BorderStroke(1.dp, BordeSuave) else null
+                    border = if (uiState.esParaComprar) BorderStroke(1.dp, BordeSuave) else null
                 ) {
                     Text("Ofrecer en Préstamo")
                 }
             }
+
             // 2. Fotos del Producto
             Text("Fotos del producto", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextoPrincipal)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -204,35 +208,25 @@ fun CrearProductoContent(
                     Text("Cámara")
                 }
             }
-            // Lista horizontal de fotos agregadas
-            if (listaFotos.isNotEmpty()) {
+
+            if (uiState.fotosUris.isNotEmpty()) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(listaFotos) { itemFoto ->
+                    items(uiState.fotosUris) { uriFoto ->
                         Box(
                             modifier = Modifier
                                 .size(90.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .border(1.dp, BordeSuave, RoundedCornerShape(10.dp))
                         ) {
-                            if (itemFoto is Uri) {
-                                AsyncImage(
-                                    model = itemFoto,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else if (itemFoto is Bitmap) {
-                                Image(
-                                    bitmap = itemFoto.asImageBitmap(),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                            // Botón para eliminar foto
+                            AsyncImage(
+                                model = uriFoto,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
@@ -240,7 +234,7 @@ fun CrearProductoContent(
                                     .size(22.dp)
                                     .clip(CircleShape)
                                     .background(Color.Black.copy(alpha = 0.6f))
-                                    .clickable { listaFotos.remove(itemFoto) },
+                                    .clickable { onEliminarFoto(uriFoto) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = "Eliminar", tint = Color.White, modifier = Modifier.size(14.dp))
@@ -249,17 +243,18 @@ fun CrearProductoContent(
                     }
                 }
             }
+
             // 3. Título y Descripción
             OutlinedTextField(
-                value = titulo,
-                onValueChange = { titulo = it },
+                value = uiState.titulo,
+                onValueChange = onTituloChange,
                 label = { Text("Título del anuncio *") },
                 placeholder = { Text("Ej: Taladro percutor Bosch") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                isError = errorTitulo,
+                isError = uiState.errorTitulo,
                 supportingText = {
-                    if(errorTitulo){
+                    if (uiState.errorTitulo) {
                         Text("El título es obligatorio", color = Color(0xFFDC2626), fontSize = 12.sp)
                     }
                 },
@@ -272,8 +267,8 @@ fun CrearProductoContent(
                 )
             )
             OutlinedTextField(
-                value = descripcion,
-                onValueChange = { descripcion = it },
+                value = uiState.descripcion,
+                onValueChange = onDescripcionChange,
                 label = { Text("Descripción") },
                 placeholder = { Text("Indica detalles, accesorios incluidos...") },
                 modifier = Modifier.fillMaxWidth(),
@@ -284,18 +279,19 @@ fun CrearProductoContent(
                     focusedContainerColor = Color.White
                 )
             )
+
             // 4. Precio (si es venta) o Días de préstamo (si es préstamo)
-            if (esParaComprar) {
+            if (uiState.esParaComprar) {
                 OutlinedTextField(
-                    value = precio,
-                    onValueChange = { precio = it },
+                    value = uiState.precio,
+                    onValueChange = onPrecioChange,
                     label = { Text("Precio (€) *") },
                     placeholder = { Text("Ej: 25€") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    isError = errorPrecio,
+                    isError = uiState.errorPrecio,
                     supportingText = {
-                        if (errorPrecio) {
+                        if (uiState.errorPrecio) {
                             Text("Indica un precio válido", color = Color(0xFFDC2626), fontSize = 12.sp)
                         }
                     },
@@ -308,8 +304,8 @@ fun CrearProductoContent(
                 )
             } else {
                 OutlinedTextField(
-                    value = diasPrestamo,
-                    onValueChange = { diasPrestamo = it.filter { char -> char.isDigit() } },
+                    value = uiState.diasPrestamo,
+                    onValueChange = onDiasPrestamoChange,
                     label = { Text("Duración máxima del préstamo (en días) *") },
                     placeholder = { Text("Ej: 7") },
                     modifier = Modifier.fillMaxWidth(),
@@ -325,6 +321,7 @@ fun CrearProductoContent(
                     )
                 )
             }
+
             // 5. Categoría (Menú desplegable)
             ExposedDropdownMenuBox(
                 expanded = menuCategoriasExpandido,
@@ -332,7 +329,7 @@ fun CrearProductoContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 OutlinedTextField(
-                    value = if (categoriaSeleccionada == CategoriaProducto.TODOS) "Selecciona una categoría *" else categoriaSeleccionada.nombre,
+                    value = if (uiState.categoriaSeleccionada == CategoriaProducto.TODOS) "Selecciona una categoría *" else uiState.categoriaSeleccionada.nombre,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Categoría *") },
@@ -356,18 +353,19 @@ fun CrearProductoContent(
                         DropdownMenuItem(
                             text = { Text(categoria.nombre, color = TextoPrincipal) },
                             onClick = {
-                                categoriaSeleccionada = categoria
+                                onCategoriaChange(categoria)
                                 menuCategoriasExpandido = false
                             }
                         )
                     }
                 }
             }
+
             // 6. Marca y Color
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = marca,
-                    onValueChange = { marca = it },
+                    value = uiState.marca,
+                    onValueChange = onMarcaChange,
                     label = { Text("Marca") },
                     placeholder = { Text("Ej: Ikea, Apple...") },
                     modifier = Modifier.weight(1f),
@@ -379,8 +377,8 @@ fun CrearProductoContent(
                     )
                 )
                 OutlinedTextField(
-                    value = colorArticulo,
-                    onValueChange = { colorArticulo = it },
+                    value = uiState.colorArticulo,
+                    onValueChange = onColorChange,
                     label = { Text("Color") },
                     placeholder = { Text("Ej: Azul, Negro...") },
                     modifier = Modifier.weight(1f),
@@ -392,13 +390,14 @@ fun CrearProductoContent(
                     )
                 )
             }
+
             // 7. Estado de uso
             Text("Estado del artículo", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextoPrincipal)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listaEstados) { estado ->
                     FilterChip(
-                        selected = estadoUsoSeleccionado == estado,
-                        onClick = { estadoUsoSeleccionado = estado },
+                        selected = uiState.estadoUsoSeleccionado == estado,
+                        onClick = { onEstadoUsoChange(estado) },
                         label = { Text(estado) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = VerdeBoton,
@@ -407,51 +406,20 @@ fun CrearProductoContent(
                     )
                 }
             }
+
             Spacer(modifier = Modifier.height(10.dp))
+
             // Botón de Publicar
             Button(
-                onClick = {
-                    intentoPublicar = true
-
-                    if (titulo.isBlank() || (esParaComprar && precio.isBlank()) || publicando) {
-                        return@Button
-                    }
-
-                    publicando = true
-
-                    val fotosStrings = listaFotos.mapNotNull {
-                        if (it is Uri) it.toString() else null
-                    }
-
-
-                    val diasInt = diasPrestamo.toIntOrNull()?.coerceAtLeast(1) ?: 7
-                    val precioFinal = if (esParaComprar) {
-                        if (precio.contains("€")) precio else "$precio€"
-                    } else {
-                        "Préstamo ($diasInt días)"
-                    }
-
-                    onPublicar(
-                        titulo,
-                        descripcion,
-                        precioFinal,
-                        esParaComprar,
-                        if (categoriaSeleccionada == CategoriaProducto.TODOS) CategoriaProducto.MUEBLES else categoriaSeleccionada,
-                        marca,
-                        colorArticulo,
-                        estadoUsoSeleccionado,
-                        fotosStrings,
-                        diasInt
-                    )
-                },
-                enabled = !publicando,
+                onClick = onPublicarClick,
+                enabled = !uiState.publicando,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                if (publicando) {
+                if (uiState.publicando) {
                     CircularProgressIndicator(
                         color = Color.White,
                         modifier = Modifier.size(24.dp),
@@ -493,7 +461,7 @@ fun copiarUriACache(context: android.content.Context, uri: Uri): Uri {
 @Composable
 fun CrearProductoContentPreview() {
     CrearProductoContent(
-        onVolver = {},
-        onPublicar = { _, _, _, _, _, _, _, _, _ , _ -> }
+        uiState = CrearProductoUiState(),
+        onVolver = {}
     )
 }
