@@ -7,7 +7,7 @@ import com.example.radiopatio.data.producto.ProductoEntidad
 
 @Database(
     entities = [ComunidadEntidad::class, PublicacionEntidad::class, ProductoEntidad::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class RadioPatioDatabase : RoomDatabase() {
