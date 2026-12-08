@@ -24,6 +24,9 @@ data class DetalleProductoUiState(
     val esAdmin: Boolean = false,
     val esFavorito: Boolean = false,
     val diasRestantes: Long = 0L,
+    val pinInput: String = "",
+    val errorPin: String? = null,
+    val validandoPin: Boolean = false,
     val conversacionesProducto: List<Conversacion> = emptyList(),
     val mensaje: String? = null
 )
@@ -93,8 +96,8 @@ class DetalleProductoViewModel(
                     return@collect
                 }
 
-                // Autocompletar automáticamente si ha vencido el plazo sin disputa
-                mercadilloRepository.autocompletarEntregaSiVencida(producto)
+                // Si venció el plazo de entrega sin confirmar el PIN, vuelve a DISPONIBLE
+                mercadilloRepository.cancelarEntregaSiVencida(producto)
 
                 val ahora = System.currentTimeMillis()
                 val diffMilis = producto.fechaLimiteEntrega - ahora
@@ -183,33 +186,40 @@ class DetalleProductoViewModel(
         }
     }
 
-    /**
-     * El vendedor confirma que ha entregado el artículo al comprador.
-     */
-    fun onConfirmarEntregaVendedor() {
-        val prod = uiState.producto ?: return
-        viewModelScope.launch {
-            mercadilloRepository.confirmarEntregaVendedor(prod)
-        }
+    fun onPinInputChange(nuevoValor: String) {
+        val soloDigitos = nuevoValor.filter { it.isDigit() }.take(4)
+        uiState = uiState.copy(
+            pinInput = soloDigitos,
+            errorPin = null
+        )
     }
 
     /**
-     * El comprador confirma que ya ha recibido el artículo en mano.
+     * Se confirma la entrega con un PIN
      */
-    fun onConfirmarRecepcionComprador() {
+    fun onConfirmarEntregaConPin() {
         val prod = uiState.producto ?: return
-        viewModelScope.launch {
-            mercadilloRepository.confirmarRecepcionComprador(prod)
+        if (uiState.pinInput.length != 4) {
+            uiState = uiState.copy(errorPin = "El código PIN debe tener 4 dígitos.")
+            return
         }
-    }
 
-    /**
-     * Se reporta una incidencia o desacuerdo al administrador.
-     */
-    fun onReportarConflicto(motivo: String) {
-        val prod = uiState.producto ?: return
         viewModelScope.launch {
-            mercadilloRepository.reportarConflicto(prod, motivo)
+            uiState = uiState.copy(validandoPin = true, errorPin = null)
+            mercadilloRepository.confirmarEntregaConPin(prod, uiState.pinInput)
+                .onSuccess {
+                    uiState = uiState.copy(
+                        validandoPin = false,
+                        pinInput = "",
+                        errorPin = null
+                    )
+                }
+                .onFailure { e ->
+                    uiState = uiState.copy(
+                        validandoPin = false,
+                        errorPin = e.message ?: "El código PIN no es correcto."
+                    )
+                }
         }
     }
 

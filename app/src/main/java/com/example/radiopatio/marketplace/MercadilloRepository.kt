@@ -156,6 +156,7 @@ class MercadilloRepository(
                 "estado" to creado.estado.name,
                 "plazoDiasEntrega" to creado.plazoDiasEntrega,
                 "diasPrestamo" to creado.diasPrestamo,
+                "codigoEntrega" to "",
                 "likes" to emptyList<String>()
             )
 
@@ -261,6 +262,7 @@ class MercadilloRepository(
             val plazoDias = producto.plazoDiasEntrega
             val fechaActual = System.currentTimeMillis()
             val fechaLimite = fechaActual + (plazoDias * MILIS_POR_DIA)
+            val pinEntrega = (1000..9999).random().toString()
 
             val updates = mapOf<String, Any>(
                 "estado" to EstadoProducto.EN_ENTREGA.name,
@@ -269,8 +271,7 @@ class MercadilloRepository(
                 "compradorPiso" to compradorPiso,
                 "fechaCompra" to fechaActual,
                 "fechaLimiteEntrega" to fechaLimite,
-                "vendedorConfirmoEntrega" to false,
-                "compradorConfirmoRecepcion" to false
+                "codigoEntrega" to pinEntrega
             )
 
             coleccionProductos(producto.comunidadId)
@@ -301,42 +302,29 @@ class MercadilloRepository(
         }
     }
 
-    suspend fun confirmarEntregaVendedor(producto: Producto): Result<Unit> {
-        return try {
-            val estadoFinal = if (producto.esParaComprar) EstadoProducto.VENDIDO.name else EstadoProducto.PRESTADO.name
-            val nuevoEstado = if (producto.compradorConfirmoRecepcion) estadoFinal else EstadoProducto.EN_ENTREGA.name
-
-            val updates = mapOf<String, Any>(
-                "vendedorConfirmoEntrega" to true,
-                "estado" to nuevoEstado
-            )
-
-            coleccionProductos(producto.comunidadId)
-                .document(producto.id)
-                .update(updates)
-                .await()
-
-            NotificacionesHelper.enviarNotificacion(
-                destinatarioUid = producto.compradorUid,
-                titulo = "Producto entregado por el vendedor",
-                mensaje = "El vendedor ha marcado \"${producto.titulo}\" como entregado. Por favor, confirma su recepción cuando lo tengas en mano.",
-                productoId = producto.id
-            )
-
-            actualizarProductos(producto.comunidadId)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error en confirmarEntregaVendedor", e)
-            Result.failure(e)
+    suspend fun confirmarEntregaConPin(
+        producto: Producto,
+        pinIntroducido: String
+    ): Result<Unit> {
+        if (producto.estado != EstadoProducto.EN_ENTREGA) {
+            return Result.failure(IllegalStateException("Este artículo no está pendiente de entrega."))
         }
-    }
 
-    suspend fun confirmarRecepcionComprador(producto: Producto): Result<Unit> {
+        val pinLimpio = pinIntroducido.trim()
+        if (producto.codigoEntrega.isBlank() || pinLimpio != producto.codigoEntrega) {
+            return Result.failure(IllegalArgumentException("El código PIN introducido no es correcto."))
+        }
+
         return try {
-            val estadoFinal = if (producto.esParaComprar) EstadoProducto.VENDIDO.name else EstadoProducto.PRESTADO.name
+            val estadoFinal = if (producto.esParaComprar) {
+                EstadoProducto.VENDIDO.name
+            } else {
+                EstadoProducto.PRESTADO.name
+            }
+
             val updates = hashMapOf<String, Any>(
-                "compradorConfirmoRecepcion" to true,
-                "estado" to estadoFinal
+                "estado" to estadoFinal,
+                "codigoEntrega" to ""
             )
 
             if (!producto.esParaComprar) {
@@ -345,62 +333,67 @@ class MercadilloRepository(
                 updates["fechaDevolucion"] = sdf.format(Date(fechaLimiteDevolucion))
             }
 
-            coleccionProductos(producto.comunidadId)
-                .document(producto.id)
+            obtenerDocRefProducto(producto.comunidadId, producto.id)
                 .update(updates)
                 .await()
 
             NotificacionesHelper.enviarNotificacion(
                 destinatarioUid = producto.vendedorUid,
-                titulo = "Entrega completada",
-                mensaje = "El comprador ha confirmado la recepción de \"${producto.titulo}\". ¡Trato finalizado con éxito!",
+                titulo = "Entrega confirmada con PIN",
+                mensaje = "El comprador ha verificado el PIN y recibido \"${producto.titulo}\". ¡Trato completado!",
                 productoId = producto.id
             )
 
             actualizarProductos(producto.comunidadId)
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e(TAG, "Error en confirmarRecepcionComprador", e)
+            Log.e(TAG, "Error en confirmarEntregaConPin", e)
             Result.failure(e)
         }
     }
 
-    suspend fun reportarConflicto(producto: Producto, motivo: String): Result<Unit> {
-        return try {
-            val updates = mapOf<String, Any>(
-                "estado" to EstadoProducto.EN_CONFLICTO.name,
-                "motivoConflicto" to motivo
-            )
-
-            coleccionProductos(producto.comunidadId)
-                .document(producto.id)
-                .update(updates)
-                .await()
-
-            actualizarProductos(producto.comunidadId)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error en reportarConflicto", e)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun autocompletarEntregaSiVencida(producto: Producto) {
+    suspend fun cancelarEntregaSiVencida(producto: Producto) {
         val ahora = System.currentTimeMillis()
         if (producto.estado == EstadoProducto.EN_ENTREGA &&
             producto.fechaLimiteEntrega > 0 &&
-            ahora > producto.fechaLimiteEntrega &&
-            producto.motivoConflicto.isBlank()
+            ahora > producto.fechaLimiteEntrega
         ) {
             try {
-                val nuevoEstado = if (producto.esParaComprar) EstadoProducto.VENDIDO else EstadoProducto.PRESTADO
-                coleccionProductos(producto.comunidadId)
-                    .document(producto.id)
-                    .update("estado", nuevoEstado.name)
+                val updates = mapOf<String, Any>(
+                    "estado" to EstadoProducto.DISPONIBLE.name,
+                    "compradorUid" to "",
+                    "compradorNombre" to "",
+                    "compradorPiso" to "",
+                    "fechaCompra" to 0L,
+                    "fechaLimiteEntrega" to 0L,
+                    "codigoEntrega" to ""
+                )
+
+                obtenerDocRefProducto(producto.comunidadId, producto.id)
+                    .update(updates)
                     .await()
+
+                if (producto.vendedorUid.isNotBlank()) {
+                    NotificacionesHelper.enviarNotificacion(
+                        destinatarioUid = producto.vendedorUid,
+                        titulo = "Plazo de entrega vencido",
+                        mensaje = "Han pasado los días sin confirmar la entrega de \"${producto.titulo}\". El anuncio vuelve a estar disponible.",
+                        productoId = producto.id
+                    )
+                }
+
+                if (producto.compradorUid.isNotBlank()) {
+                    NotificacionesHelper.enviarNotificacion(
+                        destinatarioUid = producto.compradorUid,
+                        titulo = "Reserva cancelada por plazo",
+                        mensaje = "No se confirmó la entrega de \"${producto.titulo}\" dentro del plazo. El artículo vuelve al mercadillo.",
+                        productoId = producto.id
+                    )
+                }
+
                 actualizarProductos(producto.comunidadId)
             } catch (e: Exception) {
-                Log.e(TAG, "Error autocompletando entrega vencida", e)
+                Log.e(TAG, "Error cancelando entrega vencida", e)
             }
         }
     }
@@ -498,9 +491,7 @@ class MercadilloRepository(
             plazoDiasEntrega = plazoDias,
             diasPrestamo = doc.getLong("diasPrestamo")?.toInt() ?: 7,
             fechaLimiteEntrega = fechaLimite,
-            vendedorConfirmoEntrega = doc.getBoolean("vendedorConfirmoEntrega") ?: false,
-            compradorConfirmoRecepcion = doc.getBoolean("compradorConfirmoRecepcion") ?: false,
-            motivoConflicto = doc.getString("motivoConflicto") ?: "",
+            codigoEntrega = doc.getString("codigoEntrega") ?: "",
             fechaDevolucion = doc.getString("fechaDevolucion") ?: "",
             likesSerializados = likes.joinToString(SEPARADOR_LISTA)
         )
@@ -550,9 +541,7 @@ class MercadilloRepository(
             plazoDiasEntrega = entidad.plazoDiasEntrega,
             diasPrestamo = entidad.diasPrestamo,
             fechaLimiteEntrega = entidad.fechaLimiteEntrega,
-            vendedorConfirmoEntrega = entidad.vendedorConfirmoEntrega,
-            compradorConfirmoRecepcion = entidad.compradorConfirmoRecepcion,
-            motivoConflicto = entidad.motivoConflicto,
+            codigoEntrega = entidad.codigoEntrega,
             fechaDevolucion = entidad.fechaDevolucion,
             likes = likes
         )

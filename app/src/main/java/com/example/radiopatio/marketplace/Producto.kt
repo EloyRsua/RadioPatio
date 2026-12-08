@@ -16,8 +16,7 @@ enum class EstadoProducto(val etiqueta: String) {
     EN_ENTREGA("En proceso de entrega"),
     VENDIDO("Vendido"),
     PRESTADO("Prestado"),
-    DEVUELTO("Devuelto"),
-    EN_CONFLICTO("En conflicto")
+    DEVUELTO("Devuelto")
 }
 
 data class Producto(
@@ -48,12 +47,9 @@ data class Producto(
     val plazoDiasEntrega: Int = 7,
     val diasPrestamo: Int = 7,
     val fechaLimiteEntrega: Long = 0L,
-    val vendedorConfirmoEntrega: Boolean = false,
-    val compradorConfirmoRecepcion: Boolean = false,
-    val motivoConflicto: String = "",
+    val codigoEntrega: String = "",         // codigo que se genera para poder vender/comprar el producto
     val fechaDevolucion: String = "",
     val likes: List<String> = emptyList(), // uids de los usuarios que han dado like
-
     val vendedorNombre: String = ""
 ) {
     val imagenUrl: String?

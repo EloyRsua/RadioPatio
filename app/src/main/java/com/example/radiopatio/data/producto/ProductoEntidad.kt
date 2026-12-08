@@ -80,14 +80,8 @@ data class ProductoEntidad (
     @ColumnInfo(name = "fecha_limite_entrega")
     val fechaLimiteEntrega: Long = 0L,
 
-    @ColumnInfo(name = "vendedor_confirmo_entrega")
-    val vendedorConfirmoEntrega: Boolean = false,
-
-    @ColumnInfo(name = "comprador_confirmo_recepcion")
-    val compradorConfirmoRecepcion: Boolean = false,
-
-    @ColumnInfo(name = "motivo_conflicto")
-    val motivoConflicto: String = "",
+    @ColumnInfo(name = "codigo_entrega")
+    val codigoEntrega: String = "",
 
     @ColumnInfo(name = "fecha_devolucion")
     val fechaDevolucion: String = "",

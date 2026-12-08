@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -14,10 +15,10 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -72,9 +75,8 @@ fun DetalleProductoScreen(
         uiState = uiState,
         onVolver = onVolver,
         onComprarOPrestar = { viewModel.onComprarOPrestar() },
-        onConfirmarEntregaVendedor = { viewModel.onConfirmarEntregaVendedor() },
-        onConfirmarRecepcionComprador = { viewModel.onConfirmarRecepcionComprador() },
-        onReportarConflicto = { motivo -> viewModel.onReportarConflicto(motivo) },
+        onPinInputChange = { viewModel.onPinInputChange(it) },
+        onConfirmarEntregaConPin = { viewModel.onConfirmarEntregaConPin() },
         onToggleFavorito = { viewModel.toggleFavorito() },
         onContactarVendedor = {
             val prod = uiState.producto ?: return@DetalleProductoContent
@@ -100,14 +102,13 @@ fun DetalleProductoScreen(
             if (compUid.isBlank()) return@DetalleProductoContent
             val precioTexto = if (prod.esParaComprar) prod.precio else "Préstamo (${prod.diasPrestamo} días)"
             val imagenUrl = prod.fotos.firstOrNull().orEmpty()
-            val vendedorFinalUid = prod.vendedorUid.ifBlank { prod.vendedorUid }
 
             chatViewModel.abrirChatConProducto(
                 productoId = prod.id.ifBlank { productoId },
                 productoTitulo = prod.titulo,
                 productoPrecio = precioTexto,
                 productoImagenUrl = imagenUrl,
-                vendedorUid = vendedorFinalUid,
+                vendedorUid = prod.vendedorUid,
                 vendedorNombre = prod.vendedorNombre.ifBlank { "Vecino" },
                 compradorUid = compUid,
                 compradorNombre = compNombre.ifBlank { "Vecino" },
@@ -129,16 +130,13 @@ fun DetalleProductoContent(
     uiState: DetalleProductoUiState,
     onVolver: () -> Unit,
     onComprarOPrestar: () -> Unit,
-    onConfirmarEntregaVendedor: () -> Unit,
-    onConfirmarRecepcionComprador: () -> Unit,
-    onReportarConflicto: (String) -> Unit,
+    onPinInputChange: (String) -> Unit,
+    onConfirmarEntregaConPin: () -> Unit,
     onContactarVendedor: () -> Unit = {},
     onContactarInteresado: (String, String) -> Unit = { _, _ -> },
     onToggleFavorito: () -> Unit
 ) {
     var mostrarDialogoConfirmarCompra by remember { mutableStateOf(false) }
-    var mostrarDialogoConflicto by remember { mutableStateOf(false) }
-    var motivoTexto by remember { mutableStateOf("") }
 
     val fechaCreacionProducto = uiState.producto?.fechaCreacion ?: 0L
     var ahoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -383,30 +381,71 @@ fun DetalleProductoContent(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
+
                                     Text(
                                         "Cuando el vecino te entregue el producto, confirma la recepción aquí. Si pasan los días y no se entrega, se autocompletará.",
                                         fontSize = 12.sp,
                                         color = Color(0xFF78350F)
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
+
+                                    OutlinedTextField(
+                                        value = uiState.pinInput,
+                                        onValueChange = onPinInputChange,
+                                        label = { Text("Código PIN de 4 dígitos") },
+                                        placeholder = { Text("Ej: 4821") },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Lock,
+                                                contentDescription = null,
+                                                tint = AzulPrincipal
+                                            )
+                                        },
+                                        isError = uiState.errorPin != null,
+                                        supportingText = {
+                                            if (uiState.errorPin != null) {
+                                                Text(
+                                                    text = uiState.errorPin,
+                                                    color = Color(0xFFB91C1C),
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedContainerColor = Color.White,
+                                            unfocusedContainerColor = Color.White,
+                                            errorContainerColor = Color.White,
+                                            focusedBorderColor = VerdeBoton,
+                                            focusedLabelColor = VerdeBoton
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
                                     Button(
-                                        onClick = onConfirmarRecepcionComprador,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = onConfirmarEntregaConPin,
+                                        enabled = uiState.pinInput.length == 4 && !uiState.validandoPin,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp),
+                                        shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton)
                                     ) {
-                                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("He recibido el producto correctamente")
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    OutlinedButton(
-                                        onClick = { mostrarDialogoConflicto = true },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626))
-                                    ) {
-                                        Icon(Icons.Outlined.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Tengo un problema / Reclamar")
+                                        if (uiState.validandoPin) {
+                                            CircularProgressIndicator(
+                                                color = Color.White,
+                                                strokeWidth = 2.dp,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        } else {
+                                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text("Validar PIN y confirmar recepción", fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
                             }
@@ -469,22 +508,50 @@ fun DetalleProductoContent(
 
                                     Spacer(modifier = Modifier.height(10.dp))
 
+                                    // Caja destacada con el PIN de entrega
+                                    Surface(
+                                        color = Color.White,
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.5.dp, AzulPrincipal),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp)
+                                        ) {
+                                            Text(
+                                                text = "CÓDIGO PIN DE ENTREGA",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TextoSecundario,
+                                                letterSpacing = 1.sp
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = producto.codigoEntrega.ifBlank { "----" },
+                                                fontSize = 30.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = AzulPrincipal,
+                                                letterSpacing = 8.sp,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = "Díselo al comprador únicamente cuando le entregues el artículo en persona.",
+                                                fontSize = 11.sp,
+                                                color = TextoSecundario,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
                                     Text(
                                         text = "Tienes ${uiState.diasRestantes} días para entregarlo en mano.",
                                         fontSize = 13.sp,
                                         color = TextoSecundario
                                     )
-
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    Button(
-                                        onClick = onConfirmarEntregaVendedor,
-                                        enabled = !producto.vendedorConfirmoEntrega,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColors(containerColor = AzulPrincipal)
-                                    ) {
-                                        Text(if (producto.vendedorConfirmoEntrega) "Ya has marcado como entregado (esperando confirmación)" else "Marcar como entregado al vecino")
-                                    }
                                 }
                             }
                         }
@@ -529,34 +596,24 @@ fun DetalleProductoContent(
                         }
 
                         // CASO D: Finalizado o en Conflicto
-                        producto.estado == EstadoProducto.VENDIDO || producto.estado == EstadoProducto.DEVUELTO -> {
+                        producto.estado == EstadoProducto.VENDIDO ||
+                                producto.estado == EstadoProducto.PRESTADO ||
+                                producto.estado == EstadoProducto.DEVUELTO -> {
                             Surface(
                                 color = Color(0xFFDCFCE7),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "✓ Transacción finalizada con éxito",
+                                    text = if (producto.estado == EstadoProducto.PRESTADO) {
+                                        "✓ Artículo entregado en préstamo (devolución: ${producto.fechaDevolucion.ifBlank { "acordada" }})"
+                                    } else {
+                                        "✓ Transacción finalizada con éxito"
+                                    },
                                     color = Color(0xFF15803D),
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(16.dp)
                                 )
-                            }
-                        }
-
-                        producto.estado == EstadoProducto.EN_CONFLICTO -> {
-                            Surface(
-                                color = Color(0xFFFEE2E2),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Text("⚠ Artículo en Conflicto / Reclamación", color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold)
-                                    if (producto.motivoConflicto.isNotBlank()) {
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text("Motivo: ${producto.motivoConflicto}", color = Color(0xFF7F1D1D), fontSize = 13.sp)
-                                    }
-                                }
                             }
                         }
                     }
@@ -691,42 +748,42 @@ fun DetalleProductoContent(
         )
     }
 
-    // Diálogo para reportar problema / disputa
-    if (mostrarDialogoConflicto) {
+    // Diálogo para confirmar la compra o préstamo
+    if (mostrarDialogoConfirmarCompra) {
+        val plazo = uiState.producto?.plazoDiasEntrega ?: 7
         AlertDialog(
-            onDismissRequest = { mostrarDialogoConflicto = false },
-            title = { Text("Reportar Problema", fontWeight = FontWeight.Bold, color = Color(0xFFDC2626)) },
+            onDismissRequest = { mostrarDialogoConfirmarCompra = false },
+            title = {
+                Text(
+                    "Confirmar ${if (uiState.producto?.esParaComprar == true) "Compra" else "Préstamo"}",
+                    fontWeight = FontWeight.Bold,
+                    color = AzulPrincipal
+                )
+            },
             text = {
-                Column {
-                    Text("Indica el motivo por el cual no se ha podido completar la entrega:")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = motivoTexto,
-                        onValueChange = { motivoTexto = it },
-                        placeholder = { Text("Ej: El vendedor no acudió / el artículo está dañado") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                Text(
+                    if (uiState.producto?.esParaComprar == true)
+                        "¿Quieres reservar este artículo? Se generará un PIN de entrega y dispondréis de $plazo días para completar el intercambio."
+                    else
+                        "¿Quieres solicitar el préstamo de este artículo? Dispondréis de $plazo días para la entrega con PIN y podrás usarlo durante ${uiState.producto?.diasPrestamo ?: 7} días."
+                )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        if (motivoTexto.isNotBlank()) {
-                            onReportarConflicto(motivoTexto)
-                            mostrarDialogoConflicto = false
-                        }
+                        mostrarDialogoConfirmarCompra = false
+                        onComprarOPrestar()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                    colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton)
                 ) {
-                    Text("Abrir Disputa", color = Color.White)
+                    Text("Confirmar")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { mostrarDialogoConflicto = false }) {
+                TextButton(onClick = { mostrarDialogoConfirmarCompra = false }) {
                     Text("Cancelar", color = TextoSecundario)
                 }
-            },
-            containerColor = Color.White
+            }
         )
     }
 }
@@ -775,7 +832,6 @@ private fun BadgeEstadoDetalle(estado: EstadoProducto) {
         EstadoProducto.VENDIDO -> Color(0xFFEFF6FF) to Color(0xFF1D4ED8)
         EstadoProducto.PRESTADO -> Color(0xFFF3E8FF) to Color(0xFF7E22CE)
         EstadoProducto.DEVUELTO -> Color(0xFFEFF6FF) to Color(0xFF0F8A5F)
-        EstadoProducto.EN_CONFLICTO -> Color(0xFFFEE2E2) to Color(0xFFB91C1C)
     }
 
     Surface(color = fondo, shape = RoundedCornerShape(16.dp)) {
@@ -810,9 +866,8 @@ fun DetalleProductoContentPreview() {
         ),
         onVolver = {},
         onComprarOPrestar = {},
-        onConfirmarEntregaVendedor = {},
-        onConfirmarRecepcionComprador = {},
-        onToggleFavorito = {},
-        onReportarConflicto = {}
+        onPinInputChange = {},
+        onConfirmarEntregaConPin = {},
+        onToggleFavorito = {}
     )
 }

@@ -249,7 +249,6 @@ fun BadgeEstado(estado: EstadoProducto, fechaDevolucion: String = "") {
         EstadoProducto.VENDIDO -> Triple(Color(0xFFF1F5F9), Color(0xFF475569), "Vendido")
         EstadoProducto.PRESTADO -> Triple(Color(0xFFF3E8FF), Color(0xFF7E22CE), if (fechaDevolucion.isNotBlank()) "Prestado · Devuelve: $fechaDevolucion" else "Prestado")
         EstadoProducto.DEVUELTO -> Triple(Color(0xFFEFF6FF), Color(0xFF1D4ED8), "Devuelto")
-        EstadoProducto.EN_CONFLICTO -> Triple(Color(0xFFFEE2E2), Color(0xFFB91C1C), "En conflicto")
     }
     Surface(color = fondo, shape = RoundedCornerShape(16.dp)) {
         Text(
