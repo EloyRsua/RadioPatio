@@ -178,7 +178,8 @@ class MercadilloRepository(
      */
     suspend fun eliminarProducto(
         producto: Producto,
-        comunidadIdActual: String
+        comunidadIdActual: String,
+        eliminadoPorAdmin: Boolean = false
     ): Result<Unit> {
         if (comunidadIdActual.isBlank() || producto.comunidadId != comunidadIdActual) {
             return Result.failure(SecurityException("No puedes eliminar un anuncio de otra comunidad."))
@@ -193,6 +194,24 @@ class MercadilloRepository(
                 .document(producto.id)
                 .delete()
                 .await()
+
+            if(eliminadoPorAdmin && producto.vendedorUid.isNotBlank()){
+                NotificacionesHelper.enviarNotificacion(
+                    destinatarioUid = producto.vendedorUid,
+                    titulo = "Anuncio retirado por administración",
+                    mensaje = "El administrador de tu comunidad ha eliminado tu anuncio \"${producto.titulo}\" por incumplir las normas."
+                )
+
+                // Si algún vecino lo tenía reservado en ese momento, también le avisamos
+                if (producto.estado == EstadoProducto.EN_ENTREGA && producto.compradorUid.isNotBlank()) {
+                    NotificacionesHelper.enviarNotificacion(
+                        destinatarioUid = producto.compradorUid,
+                        titulo = "Reserva cancelada por administración",
+                        mensaje = "El anuncio \"${producto.titulo}\" que tenías reservado ha sido retirado por el administrador de la comunidad."
+                    )
+                }
+            }
+
             actualizarProductos(comunidadIdActual)
             Result.success(Unit)
         } catch (e: Exception) {
