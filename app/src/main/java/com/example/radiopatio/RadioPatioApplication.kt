@@ -6,6 +6,7 @@ import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.RadioPatioDatabase
 import com.example.radiopatio.eventos.data.CalendarioRepository
 import com.example.radiopatio.marketplace.data.MercadilloRepository
+import com.example.radiopatio.notificacion.data.NotificacionesRepository
 import com.example.radiopatio.usuarios.UserRepository
 
 class RadioPatioApplication : Application() {
@@ -34,5 +35,9 @@ class RadioPatioApplication : Application() {
 
     val calendarioRepository: CalendarioRepository by lazy {
         CalendarioRepository()
+    }
+
+    val notificacionesRepository: NotificacionesRepository by lazy {
+        NotificacionesRepository()
     }
 }

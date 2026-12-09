@@ -2,7 +2,6 @@ package com.example.radiopatio.usuarios
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.informacionUsuario.model.ROL_ADMINISTRADOR_FINCAS
@@ -137,28 +136,28 @@ class UserRepository(
                     .document(firebaseUser.uid)
                     .addSnapshotListener { snapshot, error ->
                         if (error != null) {
-                            Log.e("UserRepository", "Error leyendo users/${firebaseUser.uid}", error)
+                            //Log.e("UserRepository", "Error leyendo users/${firebaseUser.uid}", error)
                             trySend(buildFallbackUsuario(firebaseUser))
                             return@addSnapshotListener
                         }
 
                         if (snapshot != null && snapshot.exists()) {
                             val usuario = documentToUsuario(snapshot, firebaseUser)
-                            Log.i(
-                                "UserRepository",
-                                "Usuario activo uid=${usuario.uid}, comunidadId='${usuario.comunidadId}', nombre='${usuario.nombre}'"
-                            )
+                            //Log.i(
+                            //    "UserRepository",
+                            //    "Usuario activo uid=${usuario.uid}, comunidadId='${usuario.comunidadId}', nombre='${usuario.nombre}'"
+                            //)
                             trySend(usuario)
                         } else {
-                            Log.w(
-                                "UserRepository",
-                                "Documento users/${firebaseUser.uid} no existe en Firestore; usando fallback sin comunidadId"
-                            )
+                            //Log.w(
+                            //   "UserRepository",
+                            //    "Documento users/${firebaseUser.uid} no existe en Firestore; usando fallback sin comunidadId"
+                            //)
                             trySend(buildFallbackUsuario(firebaseUser))
                         }
                     }
             } catch (e: Exception) {
-                Log.e("UserRepository", "Excepción suscribiendo users/${firebaseUser.uid}", e)
+                //Log.e("UserRepository", "Excepción suscribiendo users/${firebaseUser.uid}", e)
                 trySend(buildFallbackUsuario(firebaseUser))
             }
         }
@@ -278,7 +277,7 @@ class UserRepository(
                 carpeta = "avatars/$uid"
             )
         } catch (error: Exception) {
-            Log.w("UserRepository", "No se pudo subir el avatar a Cloudinary: ${error.message}", error)
+            //Log.w("UserRepository", "No se pudo subir el avatar a Cloudinary: ${error.message}", error)
             ""
         }
     }

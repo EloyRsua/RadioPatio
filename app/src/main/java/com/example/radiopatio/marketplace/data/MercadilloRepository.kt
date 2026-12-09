@@ -2,7 +2,6 @@ package com.example.radiopatio.marketplace.data
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.producto.ProductoDao
 import com.example.radiopatio.data.producto.ProductoEntidad
@@ -10,7 +9,7 @@ import com.example.radiopatio.marketplace.model.CategoriaProducto
 import com.example.radiopatio.marketplace.model.EstadoProducto
 import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.media.CloudinaryHelper
-import com.example.radiopatio.notificacion.NotificacionesHelper
+import com.example.radiopatio.notificacion.model.NotificacionesHelper
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -160,15 +159,16 @@ class MercadilloRepository(
                 "plazoDiasEntrega" to creado.plazoDiasEntrega,
                 "diasPrestamo" to creado.diasPrestamo,
                 "codigoEntrega" to "",
-                "likes" to emptyList<String>()
+                "likes" to emptyList<String>(),
+                "likesNotificados" to emptyList<String>()
             )
 
             docRef.set(payload).await()
             actualizarProductos(comunidadId)
-            Log.i(TAG, "Producto guardado en Firestore: ${docRef.path}")
+            //Log.i(TAG, "Producto guardado en Firestore: ${docRef.path}")
             Result.success(creado)
         } catch (e: Exception) {
-            Log.e(TAG, "Error creando producto en Firestore", e)
+            //Log.e(TAG, "Error creando producto en Firestore", e)
             Result.failure(e)
         }
     }
@@ -196,7 +196,7 @@ class MercadilloRepository(
             actualizarProductos(comunidadIdActual)
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e("MercadilloRepository", "Error eliminando producto en Firestore", e)
+            //Log.e("MercadilloRepository", "Error eliminando producto en Firestore", e)
             Result.failure(e)
         }
     }
@@ -227,14 +227,25 @@ class MercadilloRepository(
 
             @Suppress("UNCHECKED_CAST")
             val likes = snapshot.get("likes") as? List<String> ?: emptyList()
+
+            @Suppress("UNCHECKED_CAST")
+            val likesNotificados = snapshot.get("likesNotificados") as? List<String> ?: emptyList()
+
             val yaEsFavorito = likes.contains(usuarioUid)
 
             if (yaEsFavorito) {
                 docRef.update("likes", FieldValue.arrayRemove(usuarioUid)).await()
             } else {
-                docRef.update("likes", FieldValue.arrayUnion(usuarioUid)).await()
+                val yaFueNotificado = likesNotificados.contains(usuarioUid)
 
-                if (vendedorUid.isNotBlank()) {
+                docRef.update(
+                    mapOf(
+                        "likes" to FieldValue.arrayUnion(usuarioUid),
+                        "likesNotificados" to FieldValue.arrayUnion(usuarioUid)
+                    )
+                ).await()
+
+                if (!yaFueNotificado && vendedorUid.isNotBlank()) {
                     NotificacionesHelper.enviarNotificacion(
                         destinatarioUid = vendedorUid,
                         titulo = "¡A alguien le gusta tu artículo!",
@@ -246,7 +257,7 @@ class MercadilloRepository(
             actualizarProductos(comunidadId)
             Result.success(!yaEsFavorito)
         } catch (e: Exception) {
-            Log.e(TAG, "Error en toggleMeGustaProducto", e)
+            //Log.e(TAG, "Error en toggleMeGustaProducto", e)
             Result.failure(e)
         }
     }
@@ -300,7 +311,7 @@ class MercadilloRepository(
             actualizarProductos(producto.comunidadId)
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e(TAG, "Error en comprarOPrestar", e)
+            //Log.e(TAG, "Error en comprarOPrestar", e)
             Result.failure(e)
         }
     }
@@ -350,7 +361,7 @@ class MercadilloRepository(
             actualizarProductos(producto.comunidadId)
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e(TAG, "Error en confirmarEntregaConPin", e)
+            //Log.e(TAG, "Error en confirmarEntregaConPin", e)
             Result.failure(e)
         }
     }
@@ -396,7 +407,7 @@ class MercadilloRepository(
 
                 actualizarProductos(producto.comunidadId)
             } catch (e: Exception) {
-                Log.e(TAG, "Error cancelando entrega vencida", e)
+                //Log.e(TAG, "Error cancelando entrega vencida", e)
             }
         }
     }
@@ -439,11 +450,11 @@ class MercadilloRepository(
                 val entidad = documentToEntidad(docSnapshot, comIdEfectiva)
                 if (entidad != null) {
                     productoDao.insertarTodos(listOf(entidad))
-                    Log.i(TAG, "Producto $productoId sincronizado a Room con éxito.")
+                    //Log.i(TAG, "Producto $productoId sincronizado a Room con éxito.")
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error refrescando producto $productoId desde Firestore", e)
+            //Log.e(TAG, "Error refrescando producto $productoId desde Firestore", e)
         }
     }
 
@@ -551,7 +562,7 @@ class MercadilloRepository(
     }
 
     companion object {
-        private const val TAG = "MercadilloRepository"
+        //private const val TAG = "MercadilloRepository"
         const val COLECCION_PRODUCTOS = "productos"
         private const val SEPARADOR_LISTA = "\n"
         private const val MILIS_POR_DIA = 24 * 60 * 60 * 1000L

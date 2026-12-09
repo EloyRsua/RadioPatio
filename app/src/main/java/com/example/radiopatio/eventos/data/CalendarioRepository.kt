@@ -1,6 +1,5 @@
 package com.example.radiopatio.eventos.data
 
-import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.eventos.model.CategoriaEvento
 import com.example.radiopatio.eventos.model.Evento
@@ -100,14 +99,14 @@ class CalendarioRepository {
         var listener: ListenerRegistration? = null
         var emitioAlMenosUnaVez = false
         val subcoleccionRef = coleccionEventos(comunidadId)
-        Log.i("CalendarioRepository", "Suscribiendo listener a ${subcoleccionRef.path}")
+        //Log.i("CalendarioRepository", "Suscribiendo listener a ${subcoleccionRef.path}")
 
         try {
             listener = subcoleccionRef
                 .whereEqualTo("comunidadId", comunidadId)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        Log.e("CalendarioRepository", "Error escuchando eventos en ${subcoleccionRef.path}", error)
+                        //Log.e("CalendarioRepository", "Error escuchando eventos en ${subcoleccionRef.path}", error)
                         onError("Error de Firestore al cargar eventos: ${error.localizedMessage ?: error.code}")
                         if (!emitioAlMenosUnaVez) {
                             emitioAlMenosUnaVez = true
@@ -122,15 +121,15 @@ class CalendarioRepository {
                         ?.sortedBy { it.fecha }
                         ?: emptyList()
 
-                    Log.i(
-                        "CalendarioRepository",
-                        "Snapshot ${subcoleccionRef.path}: ${lista.size} docs (fromCache=${snapshot?.metadata?.isFromCache}, pending=${snapshot?.metadata?.hasPendingWrites()})"
-                    )
+                    //Log.i(
+                    //    "CalendarioRepository",
+                    //    "Snapshot ${subcoleccionRef.path}: ${lista.size} docs (fromCache=${snapshot?.metadata?.isFromCache}, pending=${snapshot?.metadata?.hasPendingWrites()})"
+                    //)
                     emitioAlMenosUnaVez = true
                     trySend(lista)
                 }
         } catch (e: Exception) {
-            Log.e("CalendarioRepository", "Excepción escuchando eventos en ${subcoleccionRef.path}", e)
+            //Log.e("CalendarioRepository", "Excepción escuchando eventos en ${subcoleccionRef.path}", e)
             onError("Error al conectar eventos con Firestore: ${e.localizedMessage ?: "Error desconocido"}")
             if (!emitioAlMenosUnaVez) {
                 emitioAlMenosUnaVez = true
@@ -189,10 +188,10 @@ class CalendarioRepository {
             )
 
             docRef.set(payload).await()
-            Log.i("CalendarioRepository", "Evento guardado en Firestore: ${docRef.path}")
+            //Log.i("CalendarioRepository", "Evento guardado en Firestore: ${docRef.path}")
             Result.success(eventoCreado)
         } catch (e: Exception) {
-            Log.e("CalendarioRepository", "Error creando evento en Firestore", e)
+            //Log.e("CalendarioRepository", "Error creando evento en Firestore", e)
             Result.failure(e)
         }
     }
@@ -222,7 +221,7 @@ class CalendarioRepository {
             docRef.update("asistentesUids", op).await()
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e("CalendarioRepository", "Error actualizando asistencia en Firestore", e)
+            //Log.e("CalendarioRepository", "Error actualizando asistencia en Firestore", e)
             Result.failure(e)
         }
     }
@@ -252,7 +251,7 @@ class CalendarioRepository {
             docRef.update("recordatoriosUids", op).await()
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e("CalendarioRepository", "Error actualizando recordatorio en Firestore", e)
+            //Log.e("CalendarioRepository", "Error actualizando recordatorio en Firestore", e)
             Result.failure(e)
         }
     }

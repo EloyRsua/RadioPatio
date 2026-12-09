@@ -31,7 +31,7 @@ import com.example.radiopatio.mensajeria.ui.ChatScreen
 import com.example.radiopatio.mensajeria.ui.ChatViewModel
 import com.example.radiopatio.mensajeria.ui.ChatViewModelFactory
 import com.example.radiopatio.misProductos.MisProductosScreen
-import com.example.radiopatio.notificacion.NotificacionesScreen
+import com.example.radiopatio.notificacion.ui.NotificacionesScreen
 import com.example.radiopatio.publicacion.ui.PaginaPrincipal
 import com.example.radiopatio.publicacion.ui.PantallaCrearPublicacion
 import com.example.radiopatio.publicacion.ui.PublicacionViewModel
@@ -82,6 +82,9 @@ fun AppNavHost(
             userRepository = userRepository
         )
     )
+
+    // para entrar en el detalle de la publicacion
+    var publicacionIdNotificacion by remember { mutableStateOf<String?>(null)}
 
     // Centra y limita el ancho máximo del flujo de navegación en modo apaisado o pantallas amplias
     ContenedorOrientacion(
@@ -230,6 +233,10 @@ fun AppNavHost(
 
             composable<Inicio> {
                 PaginaPrincipal(
+                    publicacionIdInicial = publicacionIdNotificacion,
+                    onPublicacionInicialConsumida = {
+                        publicacionIdNotificacion = null
+                    },
                     onIrACrearPublicacion = {
                         navController.navigate(Publicar)
                     },
@@ -252,6 +259,10 @@ fun AppNavHost(
                     },
                     onProductoClick = { firestoreId ->
                         navController.navigate(DetalleProducto(firestoreId))
+                    },
+                    onPublicacionClick = { publicacionId ->
+                        publicacionIdNotificacion = publicacionId
+                        navController.popBackStack()
                     }
                 )
             }
