@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -67,10 +68,13 @@ fun TarjetaPublicacion(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
         ) {
             // Cabecera: Avatar, Autor, Tiempo y Papelera
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -102,21 +106,29 @@ fun TarjetaPublicacion(
                     Text(
                         text = publicacion.autor,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 14.sp,
+                        color = Color(0xFF0F172A),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     val textoTiempo = publicacion.formatearTiempo(ahoraMillis)
                     if (textoTiempo.isNotBlank()) {
                         Text(
                             text = textoTiempo,
                             fontSize = 11.sp,
-                            color = Color.Gray
+                            color = Color.Gray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 // Papelera restringida solo para publicaciones del autor
                 if (esMiPublicacion) {
-                    IconButton(onClick = onEliminarClick) {
+                    IconButton(
+                        onClick = onEliminarClick,
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = "Eliminar publicación",
@@ -127,16 +139,19 @@ fun TarjetaPublicacion(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Cuerpo del mensaje
+            // Cuerpo del mensaje completo
             Text(
-                text = publicacion.contenido,
-                fontSize = 13.sp,
-                color = Color(0xFF263238)
+                text = publicacion.contenido.trim(),
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                softWrap = true,
+                color = Color(0xFF263238),
+                modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Barra inferior: Reacciones y acciones
             Row(
