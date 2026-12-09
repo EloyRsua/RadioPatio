@@ -37,6 +37,10 @@ fun PublicacionDetalleDialog(
     avatarUrl: String = "",
     onDismiss: () -> Unit
 ) {
+    val esMiPublicacion = usuarioUidActual.isNotBlank() &&
+            publicacion.autorUid.isNotBlank() &&
+            publicacion.autorUid == usuarioUidActual
+
     // Calculamos si el usuario actual ya le dio me gusta
     val haDadoMeGusta = usuarioUidActual.isNotBlank() &&
             publicacion.likesUids.split(",").contains(usuarioUidActual)
@@ -179,7 +183,9 @@ fun PublicacionDetalleDialog(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .clickable { onMeGustaClick() }
+                            .then(
+                                if (!esMiPublicacion) Modifier.clickable { onMeGustaClick() } else Modifier
+                            )
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

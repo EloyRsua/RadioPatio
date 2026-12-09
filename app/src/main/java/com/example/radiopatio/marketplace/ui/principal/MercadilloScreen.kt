@@ -33,10 +33,6 @@ import com.example.radiopatio.marketplace.ui.principal.components.SelectorModoMe
 import com.example.radiopatio.marketplace.ui.principal.components.TarjetaProducto
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 
-/**
- * Screen: Responsable de mantener y gestionar el estado mediante el ViewModel.
- * Actúa como intermediario entre la lógica de negocio y la interfaz visual.
- */
 @Composable
 fun MercadilloScreen(
     onProductoClick: (String) -> Unit = {},
@@ -92,10 +88,6 @@ fun MercadilloScreen(
     )
 }
 
-/**
- * Content: Responsable exclusivamente de representar la UI a partir de los datos recibidos.
- * No gestiona estado propio de negocio.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MercadilloContent(
@@ -164,7 +156,6 @@ fun MercadilloContent(
                         contentPadding = PaddingValues(bottom = 84.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // 1. Buscador
                         item {
                             BuscadorMercadillo(
                                 textoBusqueda = textoBusqueda,
@@ -174,7 +165,6 @@ fun MercadilloContent(
                             )
                         }
 
-                        // 2. ENCABEZADO PEGAJOSO (Sticky Header)
                         stickyHeader {
                             Box(
                                 modifier = Modifier
@@ -204,7 +194,6 @@ fun MercadilloContent(
                                 )
                             }
                         } else {
-                            // 3. Cuadrícula de 2 columnas usando chunked(2)
                             val filasDeProductos = productos.chunked(2)
                             items(filasDeProductos) { fila ->
                                 Row(
@@ -262,16 +251,20 @@ private fun SinComunidadMercadilloCard(
             Text(
                 text = "Mercadillo aislado por comunidad",
                 fontSize = 16.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF133E54),
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Únete a tu comunidad en la pestaña Vecinos para comprar, vender o prestar artículos solo con tus vecinos.",
                 fontSize = 13.sp,
+                lineHeight = 19.sp,
                 color = Color(0xFF64748B),
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(
@@ -312,9 +305,11 @@ private fun EstadoMercadilloVacio(
                 else -> "No hay artículos para prestar"
             },
             fontSize = 15.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF133E54),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -324,8 +319,10 @@ private fun EstadoMercadilloVacio(
                 "Publica el primer anuncio para los vecinos de tu comunidad."
             },
             fontSize = 12.sp,
+            lineHeight = 18.sp,
             color = Color.Gray,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(14.dp))
         if (hayFiltros) {
@@ -363,7 +360,9 @@ private fun BarraSuperiorMercadillo(nombreComunidad: String = "") {
                     text = "Mercadillo vecinal",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0XFF133E54)
+                    color = Color(0XFF133E54),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = if (nombreComunidad.isNotBlank()) {
@@ -372,6 +371,7 @@ private fun BarraSuperiorMercadillo(nombreComunidad: String = "") {
                         "Compra, vende y presta en tu comunidad"
                     },
                     fontSize = 11.sp,
+                    lineHeight = 15.sp,
                     color = Color.Gray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

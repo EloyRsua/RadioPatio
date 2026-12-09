@@ -39,7 +39,10 @@ import com.example.radiopatio.ui.theme.TextoSecundario
 import com.example.radiopatio.ui.theme.VerdePrincipal
 import com.example.radiopatio.usuarios.UserRepository
 import androidx.compose.material.icons.filled.Favorite
+import androidx.core.app.NotificationManagerCompat
+import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.notificacion.NotificacionesSistema
 
 @Composable
 fun PerfilUsuarioScreen(
@@ -75,6 +78,8 @@ fun PerfilUsuarioScreen(
         guardandoFoto = uiState.guardandoFoto,
         onVolver = onVolver,
         onCerrarSesion = {
+            NotificacionesSistema.limpiarMostradas(context)
+            NotificationManagerCompat.from(context).cancelAll()
             viewModel.cerrarSesion(onCerrarSesion)
         },
         onIrAMisProductos = onIrAMisProductos,
@@ -107,6 +112,17 @@ fun PerfilUsuarioContent(
         email = "vecino@radiopatio.com",
         telefono = ""
     )
+
+    val rolTrimmed = usuarioActual.rol.trim()
+    val etiquetaRol = if (
+        rolTrimmed.equals(ROL_VECINO, ignoreCase = true) ||
+        rolTrimmed.equals("Vecino", ignoreCase = true) ||
+        rolTrimmed.startsWith("vecino", ignoreCase = true)
+    ) {
+        "Propietario"
+    } else {
+        rolTrimmed
+    }
 
     var mostrarDialogoFoto by remember { mutableStateOf(false) }
     var fotoEditada by remember(usuarioActual.photoUrl) { mutableStateOf(usuarioActual.photoUrl) }
@@ -333,7 +349,7 @@ fun PerfilUsuarioContent(
                             ) {
                                 Text("Rol", fontSize = 13.sp, color = TextoSecundario)
                                 Text(
-                                    text = usuarioActual.rol,
+                                    text = etiquetaRol,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = AzulPrincipal

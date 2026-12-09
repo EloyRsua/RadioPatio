@@ -1,9 +1,14 @@
 package com.example.radiopatio
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -16,7 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -30,13 +38,51 @@ import com.example.radiopatio.navigation.Perfil
 import com.example.radiopatio.navigation.Publicar
 import com.example.radiopatio.navigation.RegistroNuevo
 import com.example.radiopatio.navigation.Vecinos
+import com.example.radiopatio.notificacion.NotificacionesSistema
 import com.example.radiopatio.ui.theme.RadioPatioTheme
+import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : ComponentActivity() {
+
+    private val solicitarPermisoNotificaciones = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        Log.d("Permisos", "POST_NOTIFICATIONS concedido: $concedido")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                solicitarPermisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
         setContent {
+
+            val context = LocalContext.current
+            val app = context.applicationContext as RadioPatioApplication
+            val uidActual = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+
+            // Dispara la notificación del sistema si llega alguna no leída mientras la app está abierta
+            LaunchedEffect(uidActual) {
+                if (uidActual.isNotBlank()) {
+                    app.notificacionesRepository
+                        .observarNotificacionesUsuario(uidActual)
+                        .collect { lista ->
+                            lista.filter { !it.leida }.forEach { notif ->
+                                NotificacionesSistema.mostrarNotificacionSiNueva(context, notif)
+                            }
+                        }
+                }
+            }
+
             val navController = rememberNavController()
 
             val entradaPilaNavegacion = navController.currentBackStackEntryAsState()
