@@ -23,12 +23,10 @@ import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.comunidad.ui.CrearComunidadScreen
 import com.example.radiopatio.eventos.ui.CalendarioEventosScreen
 import com.example.radiopatio.informacionUsuario.ui.PerfilUsuarioScreen
-import com.example.radiopatio.marketplace.CrearProductoScreen
-import com.example.radiopatio.marketplace.DetalleProductoScreen
-import com.example.radiopatio.marketplace.MercadilloScreen
-import com.example.radiopatio.marketplace.MercadilloViewModel
-import com.example.radiopatio.marketplace.MercadilloViewModelFactory
-import com.example.radiopatio.marketplace.MisFavoritosScreen
+import com.example.radiopatio.marketplace.ui.crearProducto.CrearProductoScreen
+import com.example.radiopatio.marketplace.ui.detalleProducto.DetalleProductoScreen
+import com.example.radiopatio.marketplace.ui.principal.MercadilloScreen
+import com.example.radiopatio.marketplace.ui.misFavoritos.MisFavoritosScreen
 import com.example.radiopatio.mensajeria.ui.ChatScreen
 import com.example.radiopatio.mensajeria.ui.ChatViewModel
 import com.example.radiopatio.mensajeria.ui.ChatViewModelFactory
@@ -309,34 +307,9 @@ fun AppNavHost(
 
             // Pantalla para la creación de productos
             composable<CrearProducto> {
-                val mercadilloViewModel: MercadilloViewModel = viewModel(
-                    factory = MercadilloViewModelFactory(
-                        mercadilloRepository = app.mercadilloRepository,
-                        userRepository = app.userRepository,
-                        comunidadRepository = app.comunidadRepository
-                    )
-                )
-
                 CrearProductoScreen(
                     onVolver = {
                         navController.popBackStack()
-                    },
-                    onPublicar = { titulo, descripcion, precio, esParaComprar, categoria, marca, color, estadoUso, fotosUris, plazoDias ->
-                        mercadilloViewModel.publicarNuevoProducto(
-                            titulo = titulo,
-                            descripcion = descripcion,
-                            precio = precio,
-                            esParaComprar = esParaComprar,
-                            categoria = categoria,
-                            marca = marca,
-                            color = color,
-                            estadoUso = estadoUso,
-                            fotosUris = fotosUris,
-                            plazoDias = plazoDias
-                        ) {
-                            Toast.makeText(context, "¡Artículo publicado con éxito!", Toast.LENGTH_SHORT).show()
-                            navController.popBackStack()
-                        }
                     }
                 )
             }

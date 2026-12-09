@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.misFavoritos
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.radiopatio.marketplace.data.MercadilloRepository
+import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.usuarios.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch

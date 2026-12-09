@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.radiopatio.marketplace.MercadilloRepository
-import com.example.radiopatio.marketplace.Producto
+import com.example.radiopatio.marketplace.data.MercadilloRepository
+import com.example.radiopatio.marketplace.model.Producto
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 /**

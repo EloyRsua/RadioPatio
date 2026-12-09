@@ -1,4 +1,4 @@
-package com.example.radiopatio.marketplace
+package com.example.radiopatio.marketplace.ui.principal.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.example.radiopatio.ui.theme.RadioPatioTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.example.radiopatio.marketplace.model.CategoriaProducto
 
 @Composable
 fun BuscadorMercadillo(
