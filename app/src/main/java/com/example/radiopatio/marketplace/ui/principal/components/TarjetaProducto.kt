@@ -124,6 +124,8 @@ fun TarjetaProducto(
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -139,6 +141,8 @@ fun TarjetaProducto(
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -154,6 +158,8 @@ fun TarjetaProducto(
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -164,7 +170,6 @@ fun TarjetaProducto(
             val totalLikes = producto.likes.size
 
             if (bloquearMeGusta) {
-                // Si es mi producto o el usuario es administrador, mostramos solo el contador informativo sin click
                 if (totalLikes > 0) {
                     Surface(
                         color = Color.White.copy(alpha = 0.9f),
@@ -194,7 +199,6 @@ fun TarjetaProducto(
                     }
                 }
             } else {
-                // Si es producto de otro vecino y no es administrador, es un botón interactivo con icono + contador
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -235,9 +239,11 @@ fun TarjetaProducto(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = producto.titulo,
+                text = producto.titulo.trim(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
+                lineHeight = 18.sp,
+                softWrap = true,
                 color = AzulPrincipal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -259,26 +265,37 @@ fun TarjetaProducto(
             }
         }
 
+        Spacer(modifier = Modifier.height(2.dp))
+
         // Precio en verde
         Text(
-            text = producto.precio,
+            text = producto.precio.trim(),
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
-            color = VerdePrecio
+            lineHeight = 17.sp,
+            softWrap = true,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = VerdePrecio,
+            modifier = Modifier.fillMaxWidth()
         )
+
+        Spacer(modifier = Modifier.height(2.dp))
 
         // Ubicación y antigüedad
         Text(
             text = if (esMiProducto) "Tu artículo · ${producto.ubicacionYTiempo}" else producto.ubicacionYTiempo,
             fontSize = 11.sp,
+            lineHeight = 15.sp,
+            softWrap = true,
             color = if (esMiProducto) VerdePrincipal else Color.Gray,
             fontWeight = if (esMiProducto) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
-    // Diálogo de confirmación al pulsar la papelera
     if (mostrarDialogoEliminar) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoEliminar = false },
@@ -291,12 +308,12 @@ fun TarjetaProducto(
             },
             text = {
                 Text(
-                    if (esAdmin && !esMiProducto){
+                    if (esAdmin && !esMiProducto) {
                         "¿Seguro que quieres eliminar el anuncio \"${producto.titulo}\" como administrador por considerarlo inadecuado? Esta acción no se puede deshacer."
-                    }
-                    else {
+                    } else {
                         "¿Seguro que quieres eliminar \"${producto.titulo}\"? Esta acción no se puede deshacer."
-                    }
+                    },
+                    lineHeight = 20.sp
                 )
             },
             confirmButton = {

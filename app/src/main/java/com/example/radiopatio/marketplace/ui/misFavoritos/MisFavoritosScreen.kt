@@ -14,13 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiopatio.RadioPatioApplication
 import com.example.radiopatio.marketplace.ui.principal.components.TarjetaProducto
 
-// Colores de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)
 private val TextoSecundario = Color(0xFF64748B)
 private val FondoApp = Color(0xFFF8FAFC)
@@ -46,7 +47,15 @@ fun MisFavoritosScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mis Favoritos", fontWeight = FontWeight.Bold, color = AzulPrincipal) },
+                title = {
+                    Text(
+                        text = "Mis Favoritos",
+                        fontWeight = FontWeight.Bold,
+                        color = AzulPrincipal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(
@@ -90,18 +99,22 @@ fun MisFavoritosScreen(
                         text = "Aún no tienes favoritos",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = AzulPrincipal
+                        lineHeight = 24.sp,
+                        color = AzulPrincipal,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Guarda los productos del mercadillo que te interesen pulsando en el corazón.",
                         color = TextoSecundario,
                         fontSize = 14.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             } else {
-                // Cuadrícula de 2 columnas reutilizando TarjetaProducto
                 val filasDeProductos = uiState.favoritos.chunked(2)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),

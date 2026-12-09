@@ -198,7 +198,7 @@ fun PaginaPrincipalContent(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 84.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 84.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item {
@@ -206,7 +206,14 @@ fun PaginaPrincipalContent(
                                 OutlinedTextField(
                                     value = uiState.textoBusqueda,
                                     onValueChange = onTextoBusquedaChange,
-                                    placeholder = { Text("Buscar avisos en el tablón...", fontSize = 13.sp) },
+                                    placeholder = {
+                                        Text(
+                                            text = "Buscar avisos en el tablón...",
+                                            fontSize = 13.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     singleLine = true,
                                     trailingIcon = {
                                         if (uiState.textoBusqueda.isNotBlank()) {
@@ -231,7 +238,7 @@ fun PaginaPrincipalContent(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                    .padding(horizontal = 16.dp, vertical = 2.dp)
                             ) {
                                 CampoCrearPublicacion(onCrearClick = onIrACrearPublicacion)
                             }
@@ -420,38 +427,46 @@ private fun NoticiaFijada(nombreComunidad: String) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(Color(0xFFEAF5EC))
-            .padding(12.dp)
+            .padding(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "📌 TABLÓN COMUNITARIO",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F8A5F)
+                color = Color(0xFF0F8A5F),
+                maxLines = 1
             )
             Text(
                 text = nombreComunidad.ifBlank { "En directo" },
                 fontSize = 11.sp,
                 color = Color(0xFF0F8A5F),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f)
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Espacio exclusivo de tu comunidad",
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
-            color = Color(0xFF1A1A1A)
+            lineHeight = 19.sp,
+            color = Color(0xFF1A1A1A),
+            modifier = Modifier.fillMaxWidth()
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = "Comparte avisos, consultas y noticias en tiempo real únicamente con tus vecinos.",
             fontSize = 12.sp,
-            color = Color(0xFF455A64)
+            lineHeight = 17.sp,
+            color = Color(0xFF455A64),
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -467,15 +482,19 @@ private fun CampoCrearPublicacion(
             .background(Color.White)
             .border(1.dp, Color(0xFFECEFF1), RoundedCornerShape(12.dp))
             .clickable { onCrearClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "¿Qué quieres compartir hoy con tu comunidad?",
             fontSize = 13.sp,
+            lineHeight = 18.sp,
             color = Color.Gray,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        Spacer(modifier = Modifier.width(10.dp))
         Icon(
             imageVector = Icons.Outlined.Edit,
             contentDescription = "Crear publicación",
@@ -527,6 +546,7 @@ private fun SinComunidadTablonCard(
                     "Para ver y publicar avisos en el tablón, selecciona o solicita unirte a tu comunidad en la pestaña Vecinos."
                 },
                 fontSize = 13.sp,
+                lineHeight = 18.sp,
                 color = Color(0xFF64748B),
                 textAlign = TextAlign.Center
             )
@@ -575,6 +595,7 @@ private fun EstadoTablonVacio(
                 "Sé el primero en compartir un aviso con tus vecinos."
             },
             fontSize = 12.sp,
+            lineHeight = 17.sp,
             color = Color.Gray,
             textAlign = TextAlign.Center
         )

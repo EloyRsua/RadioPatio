@@ -46,16 +46,12 @@ import com.example.radiopatio.mensajeria.model.Conversacion
 import com.example.radiopatio.mensajeria.ui.ChatViewModel
 import kotlinx.coroutines.delay
 
-// Colores de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)
 private val VerdeBoton = Color(0xFF0F8A5F)
 private val TextoPrincipal = Color(0xFF0F172A)
 private val TextoSecundario = Color(0xFF64748B)
 private val FondoApp = Color(0xFFF8FAFC)
 
-/**
- * Screen con ViewModel y ciclo de vida
- */
 @Composable
 fun DetalleProductoScreen(
     productoId: String,
@@ -142,9 +138,6 @@ fun DetalleProductoScreen(
     )
 }
 
-/**
- * Content sin estado para UI pura y @Preview
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetalleProductoContent(
@@ -175,7 +168,15 @@ fun DetalleProductoContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Detalle del Artículo", fontWeight = FontWeight.Bold, color = AzulPrincipal) },
+                title = {
+                    Text(
+                        text = "Detalle del Artículo",
+                        fontWeight = FontWeight.Bold,
+                        color = AzulPrincipal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(
@@ -275,7 +276,6 @@ fun DetalleProductoContent(
                     .background(FondoApp)
                     .verticalScroll(rememberScrollState())
             ) {
-                // 1. Fotos del producto
                 if (producto.fotos.isNotEmpty()) {
                     LazyRow(
                         modifier = Modifier
@@ -314,48 +314,52 @@ fun DetalleProductoContent(
                     }
                 }
 
-                // 2. Información del producto
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp)
                 ) {
-                    // Título y precio
+                    // Título y precio adaptados al ancho disponible
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
-                            text = producto.titulo,
-                            fontSize = 22.sp,
+                            text = producto.titulo.trim(),
+                            fontSize = 21.sp,
+                            lineHeight = 27.sp,
                             fontWeight = FontWeight.Bold,
+                            softWrap = true,
                             color = AzulPrincipal,
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = if (producto.esParaComprar) producto.precio else "Préstamo (${producto.diasPrestamo} días)",
-                            fontSize = 20.sp,
+                            text = if (producto.esParaComprar) producto.precio.trim() else "Préstamo (${producto.diasPrestamo} días)",
+                            fontSize = 18.sp,
+                            lineHeight = 23.sp,
                             fontWeight = FontWeight.Bold,
-                            color = VerdeBoton
+                            softWrap = true,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.End,
+                            color = VerdeBoton,
+                            modifier = Modifier.widthIn(max = 140.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Etiqueta de Estado
                     BadgeEstadoDetalle(producto.estado)
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Tarjeta de características
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             FilaCaracteristica("Categoría", producto.categoriaProducto.nombre)
                             if (producto.marca.isNotBlank()) FilaCaracteristica("Marca", producto.marca)
                             if (producto.color.isNotBlank()) FilaCaracteristica("Color", producto.color)
@@ -373,20 +377,27 @@ fun DetalleProductoContent(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Descripción
-                    Text("Descripción", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextoPrincipal)
+                    Text(
+                        text = "Descripción",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        color = TextoPrincipal,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = producto.descripcion.ifBlank { "El propietario no ha añadido descripción." },
+                        text = producto.descripcion.trim().ifBlank { "El propietario no ha añadido descripción." },
                         fontSize = 14.sp,
                         color = TextoSecundario,
-                        lineHeight = 20.sp
+                        lineHeight = 21.sp,
+                        softWrap = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
                     when {
-                        // CASO A: Es el comprador y está en proceso de entrega
                         uiState.esComprador && producto.estado == EstadoProducto.EN_ENTREGA -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -400,7 +411,9 @@ fun DetalleProductoContent(
                                         Text(
                                             text = "Plazo de entrega: quedan ${uiState.diasRestantes} días",
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFB45309)
+                                            lineHeight = 20.sp,
+                                            color = Color(0xFFB45309),
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -408,7 +421,10 @@ fun DetalleProductoContent(
                                     Text(
                                         text = "Cuando quedes con el vecino y recibas el artículo en mano, pídele su código PIN de 4 dígitos e introdúcelo aquí. Si vence el plazo sin validarlo, la reserva se cancelará automáticamente.",
                                         fontSize = 12.sp,
-                                        color = Color(0xFF78350F)
+                                        lineHeight = 18.sp,
+                                        softWrap = true,
+                                        color = Color(0xFF78350F),
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -430,7 +446,8 @@ fun DetalleProductoContent(
                                                 Text(
                                                     text = uiState.errorPin,
                                                     color = Color(0xFFB91C1C),
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    lineHeight = 16.sp
                                                 )
                                             }
                                         },
@@ -454,7 +471,7 @@ fun DetalleProductoContent(
                                         enabled = uiState.pinInput.length == 4 && !uiState.validandoPin,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp),
+                                            .heightIn(min = 48.dp),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton)
                                     ) {
@@ -467,14 +484,18 @@ fun DetalleProductoContent(
                                         } else {
                                             Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Validar PIN y confirmar recepción", fontWeight = FontWeight.Bold)
+                                            Text(
+                                                text = "Validar PIN y confirmar recepción",
+                                                fontWeight = FontWeight.Bold,
+                                                lineHeight = 18.sp,
+                                                textAlign = TextAlign.Center
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // CASO B: Es el vendedor y el producto fue comprado/pedido
                         uiState.esPropietario && producto.estado == EstadoProducto.EN_ENTREGA -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -494,7 +515,9 @@ fun DetalleProductoContent(
                                             text = if (producto.esParaComprar) "¡Artículo vendido!" else "¡Préstamo solicitado!",
                                             fontWeight = FontWeight.Bold,
                                             color = AzulPrincipal,
-                                            fontSize = 16.sp
+                                            fontSize = 16.sp,
+                                            lineHeight = 22.sp,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
 
@@ -512,26 +535,30 @@ fun DetalleProductoContent(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
                                                 text = "Entregar a:",
                                                 fontSize = 13.sp,
-                                                color = TextoSecundario,
-                                                modifier = Modifier.weight(1f)
+                                                lineHeight = 18.sp,
+                                                color = TextoSecundario
                                             )
                                             Text(
                                                 text = "$compradorTexto$pisoTexto",
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.sp,
-                                                color = AzulPrincipal
+                                                lineHeight = 19.sp,
+                                                softWrap = true,
+                                                textAlign = TextAlign.End,
+                                                color = AzulPrincipal,
+                                                modifier = Modifier.weight(1f)
                                             )
                                         }
                                     }
 
                                     Spacer(modifier = Modifier.height(10.dp))
 
-                                    // Caja destacada con el PIN de entrega
                                     Surface(
                                         color = Color.White,
                                         shape = RoundedCornerShape(10.dp),
@@ -545,9 +572,11 @@ fun DetalleProductoContent(
                                             Text(
                                                 text = "CÓDIGO PIN DE ENTREGA",
                                                 fontSize = 11.sp,
+                                                lineHeight = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = TextoSecundario,
-                                                letterSpacing = 1.sp
+                                                letterSpacing = 1.sp,
+                                                textAlign = TextAlign.Center
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
@@ -562,8 +591,11 @@ fun DetalleProductoContent(
                                             Text(
                                                 text = "Díselo al comprador únicamente cuando le entregues el artículo en persona.",
                                                 fontSize = 11.sp,
+                                                lineHeight = 16.sp,
+                                                softWrap = true,
                                                 color = TextoSecundario,
-                                                textAlign = TextAlign.Center
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                         }
                                     }
@@ -573,31 +605,35 @@ fun DetalleProductoContent(
                                     Text(
                                         text = "Tienes ${uiState.diasRestantes} días para realizar la entrega antes de que caduque la reserva.",
                                         fontSize = 13.sp,
-                                        color = TextoSecundario
+                                        lineHeight = 18.sp,
+                                        softWrap = true,
+                                        color = TextoSecundario,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
                         }
 
-                        // CASO C: Producto Disponible y NO es el propietario ni administrador
                         !uiState.esPropietario && !uiState.esAdmin && producto.estado == EstadoProducto.DISPONIBLE -> {
                             Button(
                                 onClick = { mostrarDialogoConfirmarCompra = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp),
+                                    .heightIn(min = 50.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(
                                     text = if (producto.esParaComprar) "Comprar Artículo (${producto.precio})" else "Solicitar Préstamo",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
 
-                        // CASO C.2: Producto en Entrega y NO eres ni el vendedor ni el comprador
                         !uiState.esPropietario && !uiState.esComprador && producto.estado == EstadoProducto.EN_ENTREGA -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -610,15 +646,20 @@ fun DetalleProductoContent(
                                 ) {
                                     Icon(Icons.Outlined.Schedule, contentDescription = null, tint = Color(0xFFB45309))
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text("Artículo Reservado", fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
-                                        Text("Este artículo está en proceso de entrega con otro vecino.", fontSize = 12.sp, color = Color(0xFF78350F))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Artículo Reservado", fontWeight = FontWeight.Bold, lineHeight = 20.sp, color = Color(0xFFB45309))
+                                        Text(
+                                            text = "Este artículo está en proceso de entrega con otro vecino.",
+                                            fontSize = 12.sp,
+                                            lineHeight = 17.sp,
+                                            softWrap = true,
+                                            color = Color(0xFF78350F)
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        // CASO D: Finalizado o en Conflicto
                         producto.estado == EstadoProducto.VENDIDO ||
                                 producto.estado == EstadoProducto.PRESTADO ||
                                 producto.estado == EstadoProducto.DEVUELTO -> {
@@ -635,7 +676,11 @@ fun DetalleProductoContent(
                                     },
                                     color = Color(0xFF15803D),
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(16.dp)
+                                    lineHeight = 20.sp,
+                                    softWrap = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
                                 )
                             }
                         }
@@ -654,6 +699,7 @@ fun DetalleProductoContent(
                                     text = "Modo Administrador",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
+                                    lineHeight = 19.sp,
                                     color = Color(0xFF991B1B)
                                 )
 
@@ -662,7 +708,10 @@ fun DetalleProductoContent(
                                 Text(
                                     text = "Los administradores no pueden comprar ni solicitar préstamos, pero puedes retirar este anuncio si incumple las normas de la comunidad.",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF7F1D1D)
+                                    lineHeight = 18.sp,
+                                    softWrap = true,
+                                    color = Color(0xFF7F1D1D),
+                                    modifier = Modifier.fillMaxWidth()
                                 )
 
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -671,7 +720,7 @@ fun DetalleProductoContent(
                                     onClick = { mostrarDialogoEliminar = true },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(46.dp),
+                                        .heightIn(min = 46.dp),
                                     shape = RoundedCornerShape(10.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))
                                 ) {
@@ -688,14 +737,13 @@ fun DetalleProductoContent(
                         }
                     }
 
-                    // Botón de mensajería directa con vendedor/prestador (para interesado/comprador)
                     if (!uiState.esPropietario && (producto.estado == EstadoProducto.DISPONIBLE || producto.estado == EstadoProducto.EN_ENTREGA)) {
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
                             onClick = onContactarVendedor,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp),
+                                .heightIn(min = 48.dp),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.5.dp, AzulPrincipal),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulPrincipal)
@@ -708,12 +756,14 @@ fun DetalleProductoContent(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (producto.esParaComprar) "Contactar con el vendedor" else "Contactar con el prestador",
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 19.sp,
+                                softWrap = true,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
 
-                    // Chats abiertos con vecinos interesados (para el propietario/vendedor)
                     if (uiState.esPropietario) {
                         val chatsInteresados = if (uiState.conversacionesProducto.isNotEmpty()) {
                             uiState.conversacionesProducto
@@ -734,7 +784,9 @@ fun DetalleProductoContent(
                                 text = "Chats de interesados (${chatsInteresados.size})",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
-                                color = AzulPrincipal
+                                lineHeight = 20.sp,
+                                color = AzulPrincipal,
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(modifier = Modifier.height(8.dp))
 
@@ -762,12 +814,15 @@ fun DetalleProductoContent(
                                                 Text(
                                                     text = "Chatear con $nombreVecino",
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 14.sp
+                                                    fontSize = 14.sp,
+                                                    lineHeight = 19.sp,
+                                                    softWrap = true
                                                 )
                                                 if (conv.ultimoMensaje.isNotBlank()) {
                                                     Text(
                                                         text = conv.ultimoMensaje,
                                                         fontSize = 12.sp,
+                                                        lineHeight = 16.sp,
                                                         color = TextoSecundario,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -785,7 +840,6 @@ fun DetalleProductoContent(
         }
     }
 
-    // Diálogo para confirmar la compra o préstamo
     if (mostrarDialogoConfirmarCompra) {
         val plazo = uiState.producto?.plazoDiasEntrega ?: 7
         AlertDialog(
@@ -799,10 +853,11 @@ fun DetalleProductoContent(
             },
             text = {
                 Text(
-                    if (uiState.producto?.esParaComprar == true)
+                    text = if (uiState.producto?.esParaComprar == true)
                         "¿Quieres reservar este artículo? Se generará un PIN de entrega y dispondréis de $plazo días para completar el intercambio."
                     else
-                        "¿Quieres solicitar el préstamo de este artículo? Dispondréis de $plazo días para la entrega con PIN y podrás usarlo durante ${uiState.producto?.diasPrestamo ?: 7} días."
+                        "¿Quieres solicitar el préstamo de este artículo? Dispondréis de $plazo días para la entrega con PIN y podrás usarlo durante ${uiState.producto?.diasPrestamo ?: 7} días.",
+                    lineHeight = 20.sp
                 )
             },
             confirmButton = {
@@ -831,7 +886,10 @@ fun DetalleProductoContent(
                 Text("Eliminar anuncio", fontWeight = FontWeight.Bold, color = AzulPrincipal)
             },
             text = {
-                Text("¿Seguro que quieres eliminar \"${uiState.producto?.titulo.orEmpty()}\" por considerarlo inadecuado? Esta acción no se puede deshacer.")
+                Text(
+                    text = "¿Seguro que quieres eliminar \"${uiState.producto?.titulo.orEmpty()}\" por considerarlo inadecuado? Esta acción no se puede deshacer.",
+                    lineHeight = 20.sp
+                )
             },
             confirmButton = {
                 TextButton(
@@ -881,10 +939,27 @@ private fun formatearTiempoPublicacionDetalle(
 private fun FilaCaracteristica(clave: String, valor: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Text(clave, color = TextoSecundario, fontSize = 14.sp)
-        Text(valor, color = TextoPrincipal, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(
+            text = clave,
+            color = TextoSecundario,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            softWrap = true,
+            modifier = Modifier.weight(0.42f)
+        )
+        Text(
+            text = valor.trim(),
+            color = TextoPrincipal,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            softWrap = true,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.58f)
+        )
     }
 }
 
@@ -903,6 +978,7 @@ private fun BadgeEstadoDetalle(estado: EstadoProducto) {
             text = estado.etiqueta,
             color = texto,
             fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
