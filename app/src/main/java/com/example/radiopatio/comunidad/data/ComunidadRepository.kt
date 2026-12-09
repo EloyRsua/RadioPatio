@@ -3,11 +3,11 @@ package com.example.radiopatio.comunidad.data
 import com.example.radiopatio.comunidad.model.Comunidad
 import com.example.radiopatio.comunidad.model.SolicitudIngresoVecino
 import com.example.radiopatio.comunidad.model.SolicitudTraspasoAdmin
-
 import com.example.radiopatio.informacionUsuario.model.ROL_ADMINISTRADOR_FINCAS
 import com.example.radiopatio.informacionUsuario.model.ROL_PRESIDENTE
 import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.notificacion.model.NotificacionesHelper
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -30,7 +30,7 @@ class ComunidadRepository {
         val rol = doc.getString("role") ?: doc.getString("rol") ?: ""
         val tipo = doc.getString("tipoCuenta") ?: ""
         return rol.equals(ROL_ADMINISTRADOR_FINCAS, ignoreCase = true) ||
-            tipo.equals(ROL_ADMINISTRADOR_FINCAS, ignoreCase = true)
+                tipo.equals(ROL_ADMINISTRADOR_FINCAS, ignoreCase = true)
     }
 
     private fun leerListaStrings(doc: DocumentSnapshot, campo: String): MutableList<String> {
@@ -120,7 +120,7 @@ class ComunidadRepository {
                         trySend(null)
                     }
                 }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             trySend(null)
         }
 
@@ -147,7 +147,7 @@ class ComunidadRepository {
                         ?: emptyList()
                     trySend(lista)
                 }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             trySend(emptyList())
         }
 
@@ -332,7 +332,7 @@ class ComunidadRepository {
                 }
 
                 val nuevoEnCom = nuevoSnap.getString("comunidadId") == comunidadId ||
-                    comunidadId in leerListaStrings(nuevoSnap, "comunidadesIds")
+                        comunidadId in leerListaStrings(nuevoSnap, "comunidadesIds")
                 if (!nuevoEnCom) {
                     throw SecurityException("El miembro elegido debe pertenecer a esta comunidad.")
                 }
@@ -358,7 +358,7 @@ class ComunidadRepository {
                     presAnteriorSnap?.exists() == true &&
                     !esUsuarioDocAdministrador(presAnteriorSnap) &&
                     (presAnteriorSnap.getString("comunidadId") == comunidadId ||
-                        comunidadId in leerListaStrings(presAnteriorSnap, "comunidadesIds"))
+                            comunidadId in leerListaStrings(presAnteriorSnap, "comunidadesIds"))
                 ) {
                     transaction.update(presAnteriorRef, "role", ROL_VECINO)
                 }
@@ -485,6 +485,9 @@ class ComunidadRepository {
             val solicitanteUserRef = db.collection("users").document(solicitante.uid)
             val solicitudRef = comRef.collection(COLECCION_SOLICITUDES_ADMIN).document(solicitante.uid)
 
+            var adminActualUid = ""
+            var nombreComunidad = ""
+
             db.runTransaction { transaction ->
                 val comSnap = transaction.get(comRef)
                 val solicitanteSnap = transaction.get(solicitanteUserRef)
@@ -497,7 +500,9 @@ class ComunidadRepository {
                     throw SecurityException("Solo una cuenta de Administrador de fincas puede solicitar este traspaso.")
                 }
 
-                val adminActualUid = comSnap.getString("administradorUid")?.trim().orEmpty()
+                adminActualUid = comSnap.getString("administradorUid")?.trim().orEmpty()
+                nombreComunidad = comSnap.getString("nombre")?.trim().orEmpty()
+
                 if (adminActualUid.isBlank()) {
                     throw IllegalStateException("Esta comunidad todavía no tiene administrador asignado; puedes administrarla directamente.")
                 }
@@ -520,7 +525,7 @@ class ComunidadRepository {
                 val payload = mapOf(
                     "id" to solicitante.uid,
                     "comunidadId" to comunidadId,
-                    "comunidadNombre" to (comSnap.getString("nombre") ?: ""),
+                    "comunidadNombre" to nombreComunidad,
                     "solicitanteUid" to solicitante.uid,
                     "solicitanteNombre" to solicitante.nombre,
                     "solicitanteEmail" to solicitante.email,
@@ -534,6 +539,16 @@ class ComunidadRepository {
                 transaction.update(solicitanteUserRef, "solicitudesPendientesComunidades", pendientes)
                 null
             }.await()
+
+            if (adminActualUid.isNotBlank() && adminActualUid != solicitante.uid) {
+                val nombreSol = solicitante.nombre.ifBlank { "Un administrador" }
+                val comTexto = nombreComunidad.ifBlank { "tu comunidad" }
+                NotificacionesHelper.enviarNotificacion(
+                    destinatarioUid = adminActualUid,
+                    titulo = "Solicitud de traspaso",
+                    mensaje = "$nombreSol ha solicitado administrar $comTexto."
+                )
+            }
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -561,6 +576,8 @@ class ComunidadRepository {
             val solicitanteRef = db.collection("users").document(solicitanteUid)
             val solicitudRef = comRef.collection(COLECCION_SOLICITUDES_ADMIN).document(solicitanteUid)
 
+            var nombreComunidad = ""
+
             db.runTransaction { transaction ->
                 val comSnap = transaction.get(comRef)
                 val adminActualSnap = transaction.get(adminActualRef)
@@ -582,7 +599,7 @@ class ComunidadRepository {
                     throw SecurityException("El solicitante debe ser Administrador de fincas.")
                 }
 
-                val comNombre = comSnap.getString("nombre") ?: ""
+                nombreComunidad = comSnap.getString("nombre")?.trim().orEmpty()
                 val comunidadesSaliente = leerListaStrings(adminActualSnap, "comunidadesIds")
                     .filter { it != comunidadId }
                 val activaSaliente = adminActualSnap.getString("comunidadId").orEmpty()
@@ -635,7 +652,7 @@ class ComunidadRepository {
                 )
                 if (solicitanteSnap.getString("comunidadId").isNullOrBlank()) {
                     cambiosEntrante["comunidadId"] = comunidadId
-                    cambiosEntrante["comunidadNombre"] = comNombre
+                    cambiosEntrante["comunidadNombre"] = nombreComunidad
                 }
                 transaction.update(solicitanteRef, cambiosEntrante)
 
@@ -648,6 +665,15 @@ class ComunidadRepository {
                 )
                 null
             }.await()
+
+            if (solicitanteUid.isNotBlank() && solicitanteUid != administradorActualUid) {
+                val comTexto = nombreComunidad.ifBlank { "la comunidad" }
+                NotificacionesHelper.enviarNotificacion(
+                    destinatarioUid = solicitanteUid,
+                    titulo = "¡Traspaso aceptado!",
+                    mensaje = "Ya eres el administrador de $comTexto."
+                )
+            }
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -713,6 +739,9 @@ class ComunidadRepository {
             val solicitanteUserRef = db.collection("users").document(solicitante.uid)
             val solicitudRef = comRef.collection(COLECCION_SOLICITUDES_MIEMBROS).document(solicitante.uid)
 
+            var adminUid = ""
+            var nombreComunidad = ""
+
             db.runTransaction { transaction ->
                 val comSnap = transaction.get(comRef)
                 val solicitanteSnap = transaction.get(solicitanteUserRef)
@@ -729,7 +758,7 @@ class ComunidadRepository {
                 }
 
                 val yaEsMiembro = solicitanteSnap.getString("comunidadId") == comunidadId ||
-                    comunidadId in leerListaStrings(solicitanteSnap, "comunidadesIds")
+                        comunidadId in leerListaStrings(solicitanteSnap, "comunidadesIds")
                 if (yaEsMiembro) {
                     throw IllegalStateException("Ya perteneces a esta comunidad.")
                 }
@@ -740,6 +769,9 @@ class ComunidadRepository {
                     throw IllegalStateException("Ya tienes una solicitud pendiente de verificación en esta comunidad.")
                 }
 
+                adminUid = comSnap.getString("administradorUid")?.trim().orEmpty()
+                nombreComunidad = comSnap.getString("nombre")?.trim().orEmpty()
+
                 val pendientes = leerListaStrings(solicitanteSnap, "solicitudesPendientesComunidades")
                 if (comunidadId !in pendientes) {
                     pendientes.add(comunidadId)
@@ -748,7 +780,7 @@ class ComunidadRepository {
                 val payload = mapOf(
                     "id" to solicitante.uid,
                     "comunidadId" to comunidadId,
-                    "comunidadNombre" to (comSnap.getString("nombre") ?: ""),
+                    "comunidadNombre" to nombreComunidad,
                     "solicitanteUid" to solicitante.uid,
                     "solicitanteNombre" to solicitante.nombre,
                     "solicitanteEmail" to solicitante.email,
@@ -762,6 +794,16 @@ class ComunidadRepository {
                 transaction.update(solicitanteUserRef, "solicitudesPendientesComunidades", pendientes)
                 null
             }.await()
+
+            if (adminUid.isNotBlank() && adminUid != solicitante.uid) {
+                val nombreSol = solicitante.nombre.ifBlank { "Un vecino" }
+                val comTexto = nombreComunidad.ifBlank { "tu comunidad" }
+                NotificacionesHelper.enviarNotificacion(
+                    destinatarioUid = adminUid,
+                    titulo = "Nueva solicitud de unión",
+                    mensaje = "$nombreSol ha solicitado unirse a $comTexto."
+                )
+            }
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -787,6 +829,8 @@ class ComunidadRepository {
             val adminRef = db.collection("users").document(administradorUid)
             val solicitanteRef = db.collection("users").document(solicitanteUid)
             val solicitudRef = comRef.collection(COLECCION_SOLICITUDES_MIEMBROS).document(solicitanteUid)
+
+            var nombreComunidad = ""
 
             db.runTransaction { transaction ->
                 val comSnap = transaction.get(comRef)
@@ -818,9 +862,9 @@ class ComunidadRepository {
                 val comAnteriorSnap = comAnteriorRef?.let { transaction.get(it) }
 
                 val estabaYaEnComunidad = (comAnteriorId == comunidadId) ||
-                    (comunidadId in leerListaStrings(solicitanteSnap, "comunidadesIds"))
+                        (comunidadId in leerListaStrings(solicitanteSnap, "comunidadesIds"))
 
-                val comNombre = comSnap.getString("nombre") ?: ""
+                nombreComunidad = comSnap.getString("nombre")?.trim().orEmpty()
                 val pendientes = leerListaStrings(solicitanteSnap, "solicitudesPendientesComunidades")
                     .filter { it != comunidadId }
                 val viviendaSolicitada = solicitudSnap.getString("solicitanteVivienda")?.trim().orEmpty()
@@ -841,7 +885,7 @@ class ComunidadRepository {
 
                 val cambiosUsuario = mutableMapOf<String, Any>(
                     "comunidadId" to comunidadId,
-                    "comunidadNombre" to comNombre,
+                    "comunidadNombre" to nombreComunidad,
                     "comunidadesIds" to listOf(comunidadId),
                     "solicitudesPendientesComunidades" to pendientes,
                     "role" to ROL_VECINO,
@@ -861,6 +905,15 @@ class ComunidadRepository {
                 )
                 null
             }.await()
+
+            if (solicitanteUid.isNotBlank() && solicitanteUid != administradorUid) {
+                val comTexto = nombreComunidad.ifBlank { "la comunidad" }
+                NotificacionesHelper.enviarNotificacion(
+                    destinatarioUid = solicitanteUid,
+                    titulo = "¡Solicitud aceptada!",
+                    mensaje = "Ya formas parte de $comTexto."
+                )
+            }
 
             Result.success(Unit)
         } catch (e: Exception) {

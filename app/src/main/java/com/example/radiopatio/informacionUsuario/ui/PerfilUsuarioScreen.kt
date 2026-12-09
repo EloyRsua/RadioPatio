@@ -39,7 +39,9 @@ import com.example.radiopatio.ui.theme.TextoSecundario
 import com.example.radiopatio.ui.theme.VerdePrincipal
 import com.example.radiopatio.usuarios.UserRepository
 import androidx.compose.material.icons.filled.Favorite
+import androidx.core.app.NotificationManagerCompat
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.notificacion.NotificacionesSistema
 
 @Composable
 fun PerfilUsuarioScreen(
@@ -75,6 +77,8 @@ fun PerfilUsuarioScreen(
         guardandoFoto = uiState.guardandoFoto,
         onVolver = onVolver,
         onCerrarSesion = {
+            NotificacionesSistema.limpiarMostradas(context)
+            NotificationManagerCompat.from(context).cancelAll()
             viewModel.cerrarSesion(onCerrarSesion)
         },
         onIrAMisProductos = onIrAMisProductos,

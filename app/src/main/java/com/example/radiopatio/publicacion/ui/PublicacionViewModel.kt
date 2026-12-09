@@ -13,6 +13,7 @@ import com.example.radiopatio.data.PublicacionDao
 import com.example.radiopatio.data.PublicacionEntidad
 import com.example.radiopatio.data.toEntidad
 import com.example.radiopatio.informacionUsuario.model.Usuario
+import com.example.radiopatio.notificacion.model.NotificacionesHelper
 import com.example.radiopatio.publicacion.data.PublicacionRepository
 import com.example.radiopatio.usuarios.UserRepository
 import kotlinx.coroutines.Dispatchers
@@ -320,13 +321,25 @@ class PublicacionViewModel(
             return
         }
 
+        val yaLeGustaba = publicacion.likesUids.split(",").contains(uid)
+        val nombreQuienDaLike = uiState.usuarioActual?.nombre?.ifBlank { "Un vecino" } ?: "Un vecino"
+
         viewModelScope.launch {
             val resultado = publicacionRepository.toggleMeGusta(
                 comunidadId = comId,
                 publicacionFirestoreId = publicacion.firestoreId,
                 usuarioUid = uid
             )
-            resultado.onFailure { error ->
+            resultado.onSuccess {
+                if (!yaLeGustaba && publicacion.autorUid.isNotBlank() && publicacion.autorUid != uid) {
+                    NotificacionesHelper.enviarNotificacion(
+                        destinatarioUid = publicacion.autorUid,
+                        titulo = "¡Nuevo me gusta!",
+                        mensaje = "A $nombreQuienDaLike le ha gustado tu publicación.",
+                        publicacionId = publicacion.firestoreId
+                    )
+                }
+            }.onFailure { error ->
                 uiState = uiState.copy(
                     errorMensaje = error.localizedMessage ?: "No se pudo actualizar el me gusta."
                 )
