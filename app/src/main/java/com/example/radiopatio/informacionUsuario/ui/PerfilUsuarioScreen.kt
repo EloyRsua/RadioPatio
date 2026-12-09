@@ -40,6 +40,7 @@ import com.example.radiopatio.ui.theme.VerdePrincipal
 import com.example.radiopatio.usuarios.UserRepository
 import androidx.compose.material.icons.filled.Favorite
 import androidx.core.app.NotificationManagerCompat
+import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
 import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.notificacion.NotificacionesSistema
 
@@ -112,10 +113,15 @@ fun PerfilUsuarioContent(
         telefono = ""
     )
 
-    val etiquetaRol = if (usuarioActual.rol.equals("Vecino", ignoreCase = true)) {
+    val rolTrimmed = usuarioActual.rol.trim()
+    val etiquetaRol = if (
+        rolTrimmed.equals(ROL_VECINO, ignoreCase = true) ||
+        rolTrimmed.equals("Vecino", ignoreCase = true) ||
+        rolTrimmed.startsWith("vecino", ignoreCase = true)
+    ) {
         "Propietario"
     } else {
-        usuarioActual.rol
+        rolTrimmed
     }
 
     var mostrarDialogoFoto by remember { mutableStateOf(false) }
