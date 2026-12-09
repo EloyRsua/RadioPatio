@@ -244,7 +244,7 @@ fun TarjetaProducto(
                 modifier = Modifier.weight(1f)
             )
 
-            if (esMiProducto && producto.estado == EstadoProducto.DISPONIBLE) {
+            if (esAdmin || (esMiProducto && producto.estado == EstadoProducto.DISPONIBLE)) {
                 IconButton(
                     onClick = { mostrarDialogoEliminar = true },
                     modifier = Modifier.size(28.dp)
@@ -290,7 +290,14 @@ fun TarjetaProducto(
                 )
             },
             text = {
-                Text("¿Seguro que quieres eliminar \"${producto.titulo}\"? Esta acción no se puede deshacer.")
+                Text(
+                    if (esAdmin && !esMiProducto){
+                        "¿Seguro que quieres eliminar el anuncio \"${producto.titulo}\" como administrador por considerarlo inadecuado? Esta acción no se puede deshacer."
+                    }
+                    else {
+                        "¿Seguro que quieres eliminar \"${producto.titulo}\"? Esta acción no se puede deshacer."
+                    }
+                )
             },
             confirmButton = {
                 TextButton(

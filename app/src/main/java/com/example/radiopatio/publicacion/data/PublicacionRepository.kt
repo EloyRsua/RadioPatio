@@ -1,9 +1,8 @@
 package com.example.radiopatio.publicacion.data
 
-import android.util.Log
 import com.example.radiopatio.comunidad.data.ComunidadRepository
 import com.example.radiopatio.data.PublicacionEntidad
-import com.example.radiopatio.notificacion.NotificacionesHelper
+import com.example.radiopatio.notificacion.model.NotificacionesHelper
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -75,18 +74,18 @@ class PublicacionRepository {
         var listener: ListenerRegistration? = null
         var emitioAlMenosUnaVez = false
         val subcoleccionRef = coleccionPublicaciones(comunidadId)
-        Log.i("PublicacionRepository", "Suscribiendo listener a ${subcoleccionRef.path}")
+        //Log.i("PublicacionRepository", "Suscribiendo listener a ${subcoleccionRef.path}")
 
         try {
             listener = subcoleccionRef
                 .whereEqualTo("comunidadId", comunidadId)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        Log.e(
-                            "PublicacionRepository",
-                            "Error escuchando publicaciones en ${subcoleccionRef.path}",
-                            error
-                        )
+//                        Log.e(
+//                            "PublicacionRepository",
+//                            "Error escuchando publicaciones en ${subcoleccionRef.path}",
+//                            error
+//                        )
                         onError("Error de Firestore al cargar publicaciones: ${error.localizedMessage ?: error.code}")
                         if (!emitioAlMenosUnaVez) {
                             emitioAlMenosUnaVez = true
@@ -101,19 +100,19 @@ class PublicacionRepository {
                         ?.sortedByDescending { it.timestamp }
                         ?: emptyList()
 
-                    Log.i(
-                        "PublicacionRepository",
-                        "Snapshot ${subcoleccionRef.path}: ${publicaciones.size} docs (fromCache=${snapshot?.metadata?.isFromCache}, pending=${snapshot?.metadata?.hasPendingWrites()})"
-                    )
+//                    Log.i(
+//                        "PublicacionRepository",
+//                        "Snapshot ${subcoleccionRef.path}: ${publicaciones.size} docs (fromCache=${snapshot?.metadata?.isFromCache}, pending=${snapshot?.metadata?.hasPendingWrites()})"
+//                    )
                     emitioAlMenosUnaVez = true
                     trySend(publicaciones)
                 }
         } catch (e: Exception) {
-            Log.e(
-                "PublicacionRepository",
-                "Excepción escuchando publicaciones en ${subcoleccionRef.path}",
-                e
-            )
+//            Log.e(
+//                "PublicacionRepository",
+//                "Excepción escuchando publicaciones en ${subcoleccionRef.path}",
+//                e
+//            )
             onError("Error al conectar con Firestore: ${e.localizedMessage ?: "Error desconocido"}")
             if (!emitioAlMenosUnaVez) {
                 emitioAlMenosUnaVez = true
@@ -171,15 +170,16 @@ class PublicacionRepository {
                 "contenido" to entidad.contenido,
                 "meGusta" to entidad.meGusta,
                 "likes" to emptyList<String>(),
+                "likesNotificados" to emptyList<String>(),
                 "comentarios" to entidad.comentarios,
                 "timestamp" to entidad.timestamp
             )
 
             docRef.set(payload).await()
-            Log.i("PublicacionRepository", "Publicación guardada en Firestore: ${docRef.path}")
+            //Log.i("PublicacionRepository", "Publicación guardada en Firestore: ${docRef.path}")
             Result.success(entidad)
         } catch (e: Exception) {
-            Log.e("PublicacionRepository", "Error creando publicación en Firestore", e)
+            //Log.e("PublicacionRepository", "Error creando publicación en Firestore", e)
             Result.failure(e)
         }
     }
@@ -204,7 +204,7 @@ class PublicacionRepository {
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e("PublicacionRepository", "Error eliminando publicación en Firestore", e)
+            //Log.e("PublicacionRepository", "Error eliminando publicación en Firestore", e)
             Result.failure(e)
         }
     }
@@ -238,6 +238,10 @@ class PublicacionRepository {
 
             @Suppress("UNCHECKED_CAST")
             val likes = snapshot.get("likes") as? List<String> ?: emptyList()
+
+            @Suppress("UNCHECKED_CAST")
+            val likesNotificados = snapshot.get("likesNotificados") as? List<String> ?: emptyList()
+
             val yaLeGusta = likes.contains(usuarioUid)
 
             if (yaLeGusta) {
@@ -250,15 +254,18 @@ class PublicacionRepository {
                 ).await()
                 Result.success(false)
             } else {
+                val yaFueNotificado = likesNotificados.contains(usuarioUid)
+
                 // Dar like (añade el uid al array y suma 1 al contador)
                 docRef.update(
                     mapOf(
                         "likes" to FieldValue.arrayUnion(usuarioUid),
+                        "likesNotificados" to FieldValue.arrayUnion(usuarioUid),
                         "meGusta" to FieldValue.increment(1)
                     )
                 ).await()
 
-                if (autorUid.isNotBlank()) {
+                if (!yaFueNotificado && autorUid.isNotBlank()) {
                     NotificacionesHelper.enviarNotificacion(
                         destinatarioUid = autorUid,
                         titulo = "Nuevo me gusta en tu publicación",
@@ -267,14 +274,15 @@ class PublicacionRepository {
                             "A un vecino le ha gustado tu aviso: \"$resumen\"."
                         } else {
                             "A un vecino le ha gustado tu publicación en el tablón."
-                        }
+                        },
+                        publicacionId = publicacionFirestoreId
                     )
                 }
 
                 Result.success(true)
             }
         } catch (e: Exception) {
-            Log.e("PublicacionRepository", "Error en toggleMeGusta", e)
+            //Log.e("PublicacionRepository", "Error en toggleMeGusta", e)
             Result.failure(e)
         }
     }

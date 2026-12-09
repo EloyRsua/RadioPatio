@@ -1,4 +1,4 @@
-package com.example.radiopatio.notificacion
+package com.example.radiopatio.notificacion.model
 
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -9,7 +9,8 @@ data class Notificacion(
     val mensaje: String = "",
     val fecha: Long = 0L,
     val leida: Boolean = false,
-    val productoId: String = ""
+    val productoId: String = "",
+    val publicacionId: String = ""
 )
 
 object NotificacionesHelper {
@@ -20,7 +21,8 @@ object NotificacionesHelper {
         destinatarioUid: String,
         titulo: String,
         mensaje: String,
-        productoId: String = ""
+        productoId: String = "",
+        publicacionId: String = ""
     ) {
         if (destinatarioUid.isBlank()) return
         val data = hashMapOf(
@@ -29,7 +31,8 @@ object NotificacionesHelper {
             "mensaje" to mensaje,
             "fecha" to System.currentTimeMillis(),
             "leida" to false,
-            "productoId" to productoId
+            "productoId" to productoId,
+            "publicacionId" to publicacionId
         )
         FirebaseFirestore.getInstance()
             .collection("notificaciones")

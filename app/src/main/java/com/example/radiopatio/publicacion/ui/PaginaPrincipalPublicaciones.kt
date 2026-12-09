@@ -49,6 +49,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 @Composable
 fun PaginaPrincipal(
     modifier: Modifier = Modifier,
+    publicacionIdInicial: String? = null,
+    onPublicacionInicialConsumida: () -> Unit = {},
     onIrACrearPublicacion: () -> Unit = {},
     onIrAComunidad: () -> Unit = {},
     onIrANotificaciones: () -> Unit = {},
@@ -91,6 +93,8 @@ fun PaginaPrincipal(
     PaginaPrincipalContent(
         uiState = viewModel.uiState,
         modifier = modifier,
+        publicacionIdInicial = publicacionIdInicial,
+        onPublicacionInicialConsumida = onPublicacionInicialConsumida,
         onTextoBusquedaChange = viewModel::onTextoBusquedaChange,
         onIrACrearPublicacion = onIrACrearPublicacion,
         onIrAComunidad = onIrAComunidad,
@@ -106,6 +110,8 @@ fun PaginaPrincipal(
 fun PaginaPrincipalContent(
     uiState: PublicacionUiState,
     modifier: Modifier = Modifier,
+    publicacionIdInicial: String? = null,
+    onPublicacionInicialConsumida: () -> Unit = {},
     onTextoBusquedaChange: (String) -> Unit = {},
     onIrACrearPublicacion: () -> Unit = {},
     onIrAComunidad: () -> Unit = {},
@@ -126,6 +132,15 @@ fun PaginaPrincipalContent(
 
     LaunchedEffect(uidActual) {
         publicacionSeleccionadaId = null
+    }
+
+    LaunchedEffect(publicacionIdInicial, publicacionesVisibles) {
+        if (!publicacionIdInicial.isNullOrBlank() &&
+            publicacionesVisibles.any { it.firestoreId == publicacionIdInicial }
+        ) {
+            publicacionSeleccionadaId = publicacionIdInicial
+            onPublicacionInicialConsumida()
+        }
     }
 
     Scaffold(

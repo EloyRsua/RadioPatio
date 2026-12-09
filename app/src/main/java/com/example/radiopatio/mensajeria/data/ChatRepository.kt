@@ -3,7 +3,7 @@ package com.example.radiopatio.mensajeria.data
 import com.example.radiopatio.mensajeria.model.Conversacion
 import com.example.radiopatio.mensajeria.model.Mensaje
 import com.example.radiopatio.mensajeria.model.generarIdConversacion
-import com.example.radiopatio.notificacion.NotificacionesHelper
+import com.example.radiopatio.notificacion.model.NotificacionesHelper
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query

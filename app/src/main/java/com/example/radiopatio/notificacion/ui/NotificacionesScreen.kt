@@ -1,5 +1,6 @@
-package com.example.radiopatio.notificacion
+package com.example.radiopatio.notificacion.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,16 +16,20 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.radiopatio.RadioPatioApplication
+import com.example.radiopatio.notificacion.model.Notificacion
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,9 +38,28 @@ import java.util.Locale
 fun NotificacionesScreen(
     onVolver: () -> Unit,
     onProductoClick: (String) -> Unit,
-    viewModel: NotificacionesViewModel = viewModel()
+    onPublicacionClick: (String) -> Unit = {},
 ) {
+
+    val context = LocalContext.current
+    val app = context.applicationContext as RadioPatioApplication
+
+    val viewModel: NotificacionesViewModel = viewModel(
+        factory = NotificacionesViewModelFactory(
+            notificacionesRepository = app.notificacionesRepository
+        )
+    )
+
     val uiState = viewModel.uiState
+
+    LaunchedEffect(uiState.errorMensaje) {
+        val error = uiState.errorMensaje
+        if (error != null) {
+            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            viewModel.limpiarError()
+        }
+    }
+
     NotificacionesContent(
         uiState = uiState,
         onVolver = onVolver,
@@ -43,6 +67,9 @@ fun NotificacionesScreen(
             viewModel.marcarComoLeida(notificacion.id)
             if (notificacion.productoId.isNotBlank()) {
                 onProductoClick(notificacion.productoId)
+            }
+            else if (notificacion.publicacionId.isNotBlank()) {
+                onPublicacionClick(notificacion.publicacionId)
             }
         },
         onMarcarTodasLeidas = {

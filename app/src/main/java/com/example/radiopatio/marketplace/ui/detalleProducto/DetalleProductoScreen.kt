@@ -1,5 +1,6 @@
 package com.example.radiopatio.marketplace.ui.detalleProducto
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
@@ -74,10 +76,26 @@ fun DetalleProductoScreen(
 
     val uiState = viewModel.uiState
 
+    LaunchedEffect(uiState.mensaje) {
+        val msg = uiState.mensaje
+        if (msg != null) {
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            viewModel.limpiarMensaje()
+        }
+    }
+
     DetalleProductoContent(
         uiState = uiState,
         onVolver = onVolver,
         onComprarOPrestar = { viewModel.onComprarOPrestar() },
+        onEliminarProducto = {
+            viewModel.onEliminarProducto(
+                onEliminado = {
+                    Toast.makeText(context, "Anuncio eliminado", Toast.LENGTH_SHORT).show()
+                    onVolver()
+                }
+            )
+        },
         onPinInputChange = { viewModel.onPinInputChange(it) },
         onConfirmarEntregaConPin = { viewModel.onConfirmarEntregaConPin() },
         onToggleFavorito = { viewModel.toggleFavorito() },
@@ -133,6 +151,7 @@ fun DetalleProductoContent(
     uiState: DetalleProductoUiState,
     onVolver: () -> Unit,
     onComprarOPrestar: () -> Unit,
+    onEliminarProducto: () -> Unit = {},
     onPinInputChange: (String) -> Unit,
     onConfirmarEntregaConPin: () -> Unit,
     onContactarVendedor: () -> Unit = {},
@@ -140,6 +159,7 @@ fun DetalleProductoContent(
     onToggleFavorito: () -> Unit
 ) {
     var mostrarDialogoConfirmarCompra by remember { mutableStateOf(false) }
+    var mostrarDialogoEliminar by remember { mutableStateOf(false) }
 
     val fechaCreacionProducto = uiState.producto?.fechaCreacion ?: 0L
     var ahoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -559,8 +579,8 @@ fun DetalleProductoContent(
                             }
                         }
 
-                        // CASO C: Producto Disponible y NO es el propietario
-                        !uiState.esPropietario && producto.estado == EstadoProducto.DISPONIBLE -> {
+                        // CASO C: Producto Disponible y NO es el propietario ni administrador
+                        !uiState.esPropietario && !uiState.esAdmin && producto.estado == EstadoProducto.DISPONIBLE -> {
                             Button(
                                 onClick = { mostrarDialogoConfirmarCompra = true },
                                 modifier = Modifier
@@ -617,6 +637,53 @@ fun DetalleProductoContent(
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(16.dp)
                                 )
+                            }
+                        }
+                    }
+
+                    if (uiState.esAdmin) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Surface(
+                            color = Color(0xFFFEF2F2),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text(
+                                    text = "Modo Administrador",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF991B1B)
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = "Los administradores no pueden comprar ni solicitar préstamos, pero puedes retirar este anuncio si incumple las normas de la comunidad.",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF7F1D1D)
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Button(
+                                    onClick = { mostrarDialogoEliminar = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(46.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Delete,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    Text("Eliminar anuncio", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -723,39 +790,6 @@ fun DetalleProductoContent(
         val plazo = uiState.producto?.plazoDiasEntrega ?: 7
         AlertDialog(
             onDismissRequest = { mostrarDialogoConfirmarCompra = false },
-            title = { Text("Confirmar ${if (uiState.producto?.esParaComprar == true) "Compra" else "Préstamo"}", fontWeight = FontWeight.Bold, color = AzulPrincipal) },
-            text = {
-                Text(
-                    if (uiState.producto?.esParaComprar == true)
-                        "¿Quieres reservar este artículo? Se generará un PIN de entrega y dispondréis de $plazo días para completar el intercambio."
-                    else
-                        "¿Quieres solicitar el préstamo de este artículo? Dispondréis de $plazo días para la entrega con PIN y podrás usarlo durante ${uiState.producto?.diasPrestamo ?: 7} días."
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        mostrarDialogoConfirmarCompra = false
-                        onComprarOPrestar()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VerdeBoton)
-                ) {
-                    Text("Confirmar")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarDialogoConfirmarCompra = false }) {
-                    Text("Cancelar", color = TextoSecundario)
-                }
-            }
-        )
-    }
-
-    // Diálogo para confirmar la compra o préstamo
-    if (mostrarDialogoConfirmarCompra) {
-        val plazo = uiState.producto?.plazoDiasEntrega ?: 7
-        AlertDialog(
-            onDismissRequest = { mostrarDialogoConfirmarCompra = false },
             title = {
                 Text(
                     "Confirmar ${if (uiState.producto?.esParaComprar == true) "Compra" else "Préstamo"}",
@@ -784,6 +818,33 @@ fun DetalleProductoContent(
             },
             dismissButton = {
                 TextButton(onClick = { mostrarDialogoConfirmarCompra = false }) {
+                    Text("Cancelar", color = TextoSecundario)
+                }
+            }
+        )
+    }
+
+    if (mostrarDialogoEliminar) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoEliminar = false },
+            title = {
+                Text("Eliminar anuncio", fontWeight = FontWeight.Bold, color = AzulPrincipal)
+            },
+            text = {
+                Text("¿Seguro que quieres eliminar \"${uiState.producto?.titulo.orEmpty()}\" por considerarlo inadecuado? Esta acción no se puede deshacer.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        mostrarDialogoEliminar = false
+                        onEliminarProducto()
+                    }
+                ) {
+                    Text("Eliminar", color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoEliminar = false }) {
                     Text("Cancelar", color = TextoSecundario)
                 }
             }

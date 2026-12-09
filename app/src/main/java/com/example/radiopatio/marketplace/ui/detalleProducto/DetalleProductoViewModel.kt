@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.radiopatio.marketplace.data.MercadilloRepository
+import com.example.radiopatio.marketplace.model.EstadoProducto
 import com.example.radiopatio.marketplace.model.Producto
 import com.example.radiopatio.mensajeria.model.Conversacion
 import com.example.radiopatio.usuarios.UserRepository
@@ -173,6 +174,7 @@ class DetalleProductoViewModel(
      * El vecino actual solicita comprar o tomar prestado el producto.
      */
     fun onComprarOPrestar() {
+        if (uiState.esAdmin) return             // bloquea la compra/prestamo si es admin
         val prod = uiState.producto ?: return
         viewModelScope.launch {
             val usuario = userRepository.getCurrentUserData().getOrNull()
@@ -241,6 +243,32 @@ class DetalleProductoViewModel(
                 usuarioUid = uid
             )
         }
+    }
+
+    fun onEliminarProducto(onEliminado: () -> Unit) {
+        val prod = uiState.producto ?: return
+
+        val puedeEliminar = uiState.esAdmin || (uiState.esPropietario && prod.estado == EstadoProducto.DISPONIBLE)
+
+        if (!puedeEliminar || prod.comunidadId.isBlank() || prod.id.isBlank()) return
+
+        viewModelScope.launch {
+            mercadilloRepository.eliminarProducto(
+                producto = prod,
+                comunidadIdActual = prod.comunidadId,
+                eliminadoPorAdmin = uiState.esAdmin && !uiState.esPropietario
+            ).onSuccess {
+                onEliminado()
+            }.onFailure { e ->
+                uiState = uiState.copy(
+                    mensaje = e.localizedMessage ?: "Error al eliminar el anuncio."
+                )
+            }
+        }
+    }
+
+    fun limpiarMensaje() {
+        uiState = uiState.copy(mensaje = null)
     }
 
     override fun onCleared() {

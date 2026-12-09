@@ -197,18 +197,25 @@ class MercadilloViewModel(
      * Elimina un producto delegando en el repositorio y limpiando la caché de Room si existe.
      */
     fun onEliminarProducto(producto: Producto) {
-        val comId = producto.comunidadId.ifBlank { uiState.comunidadActualId }
+        val esPropietario = uiState.currentUid.isNotBlank() && producto.vendedorUid == uiState.currentUid
+        if(!esPropietario && !uiState.esAdmin) return
 
+        val comId = producto.comunidadId.ifBlank { uiState.comunidadActualId }
         if (comId.isBlank() || producto.id.isBlank()) return
+
+
         viewModelScope.launch {
-            mercadilloRepository.eliminarProducto(producto, comId)
-                .onFailure { e ->
-                    uiState = uiState.copy(
-                        actualizacion = EstadoActualizacion.Error(
-                            e.localizedMessage ?: "Error al eliminar el producto"
-                        )
+            mercadilloRepository.eliminarProducto(
+                producto = producto,
+                comunidadIdActual = comId,
+                eliminadoPorAdmin = uiState.esAdmin && !esPropietario
+            ).onFailure { e ->
+                uiState = uiState.copy(
+                    actualizacion = EstadoActualizacion.Error(
+                        e.localizedMessage ?: "Error al eliminar el producto"
                     )
-                }
+                )
+            }
         }
     }
 
