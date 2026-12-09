@@ -112,6 +112,12 @@ fun PerfilUsuarioContent(
         telefono = ""
     )
 
+    val etiquetaRol = if (usuarioActual.rol.equals("Vecino", ignoreCase = true)) {
+        "Propietario"
+    } else {
+        usuarioActual.rol
+    }
+
     var mostrarDialogoFoto by remember { mutableStateOf(false) }
     var fotoEditada by remember(usuarioActual.photoUrl) { mutableStateOf(usuarioActual.photoUrl) }
 
@@ -337,7 +343,7 @@ fun PerfilUsuarioContent(
                             ) {
                                 Text("Rol", fontSize = 13.sp, color = TextoSecundario)
                                 Text(
-                                    text = usuarioActual.rol,
+                                    text = etiquetaRol,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = AzulPrincipal
