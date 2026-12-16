@@ -735,6 +735,18 @@ class ComunidadRepository {
         val viviendaLimpia = viviendaIndicada.trim().ifBlank { solicitante.vivienda.trim() }
 
         return try {
+            // Verificar antes de solicitar que no tenga entregas pendientes ni préstamos activos
+            val userPreSnap = db.collection("users").document(solicitante.uid).get().await()
+            val comActualId = userPreSnap.getString("comunidadId")?.trim().orEmpty()
+                .ifBlank { solicitante.comunidadId.trim() }
+
+            if (comActualId.isNotBlank() && comActualId != comunidadId) {
+                val bloqueo = comprobarTratosActivosVecino(comActualId, solicitante.uid)
+                if (bloqueo != null) {
+                    return Result.failure(IllegalStateException(bloqueo))
+                }
+            }
+
             val comRef = db.collection(COLECCION_COMUNIDADES).document(comunidadId)
             val solicitanteUserRef = db.collection("users").document(solicitante.uid)
             val solicitudRef = comRef.collection(COLECCION_SOLICITUDES_MIEMBROS).document(solicitante.uid)
@@ -825,12 +837,25 @@ class ComunidadRepository {
         }
 
         return try {
+            // Comprobar antes de ejecutar el traslado que el vecino no tenga tratos abiertos en su comunidad actual
+            val solicitantePreSnap = db.collection("users").document(solicitanteUid).get().await()
+            val comPreviaValidacion = solicitantePreSnap.getString("comunidadId")?.trim().orEmpty()
+            if (comPreviaValidacion.isNotBlank() && comPreviaValidacion != comunidadId) {
+                val bloqueo = comprobarTratosActivosVecino(comPreviaValidacion, solicitanteUid)
+                if (bloqueo != null) {
+                    return Result.failure(
+                        IllegalStateException("No se puede completar el cambio: $bloqueo")
+                    )
+                }
+            }
+
             val comRef = db.collection(COLECCION_COMUNIDADES).document(comunidadId)
             val adminRef = db.collection("users").document(administradorUid)
             val solicitanteRef = db.collection("users").document(solicitanteUid)
             val solicitudRef = comRef.collection(COLECCION_SOLICITUDES_MIEMBROS).document(solicitanteUid)
 
             var nombreComunidad = ""
+            var comAnteriorId = ""
 
             db.runTransaction { transaction ->
                 val comSnap = transaction.get(comRef)
@@ -853,7 +878,7 @@ class ComunidadRepository {
                     throw IllegalStateException("Esta solicitud pertenece a una cuenta de administrador.")
                 }
 
-                val comAnteriorId = solicitanteSnap.getString("comunidadId").orEmpty()
+                comAnteriorId = solicitanteSnap.getString("comunidadId").orEmpty()
                 val comAnteriorRef = if (comAnteriorId.isNotBlank() && comAnteriorId != comunidadId) {
                     db.collection(COLECCION_COMUNIDADES).document(comAnteriorId)
                 } else {
@@ -905,6 +930,14 @@ class ComunidadRepository {
                 )
                 null
             }.await()
+
+            // Limpiar productos y publicaciones del vecino en su comunidad anterior
+            if (comAnteriorId.isNotBlank() && comAnteriorId != comunidadId){
+                limpiarContenidoVecinoEnComunidad(
+                    comunidadId = comAnteriorId,
+                    usuarioUid = solicitanteUid
+                )
+            }
 
             if (solicitanteUid.isNotBlank() && solicitanteUid != administradorUid) {
                 val comTexto = nombreComunidad.ifBlank { "la comunidad" }
@@ -1017,6 +1050,97 @@ class ComunidadRepository {
                 .await()
         } catch (_: Exception) {
             // Si el documento aún no existe o no permite incremento, se ignora sin bloquear el flujo principal
+        }
+    }
+
+    /**
+     * Comprueba si [usuarioUid] participa como vendedor o comprador en algún artículo
+     * en estado `EN_ENTREGA` o `PRESTADO` dentro de [comunidadId].
+     * Devuelve un mensaje explicativo si existe bloqueo, o `null` si puede salir libremente.
+     */
+    private suspend fun comprobarTratosActivosVecino(
+        comunidadId: String,
+        usuarioUid: String
+    ): String? {
+        if (comunidadId.isBlank() || usuarioUid.isBlank()) return null
+
+        val productosRef = db.collection(COLECCION_COMUNIDADES)
+            .document(comunidadId)
+            .collection("productos")
+
+        val estadosBloqueantes = setOf("EN_ENTREGA", "PRESTADO")
+
+        val comoVendedor = (
+                productosRef.whereEqualTo("vendedorUid", usuarioUid).get().await().documents +
+                        productosRef.whereEqualTo("autorUid", usuarioUid).get().await().documents
+                ).distinctBy { it.id }
+
+        val comoComprador = productosRef
+            .whereEqualTo("compradorUid", usuarioUid)
+            .get()
+            .await()
+            .documents
+
+        val todosImplicados = (comoVendedor + comoComprador).distinctBy { it.id }
+
+        val tieneEntregasPendientes = todosImplicados.any {
+            it.getString("estado") == "EN_ENTREGA"
+        }
+        val tienePrestamosActivos = todosImplicados.any {
+            it.getString("estado") == "PRESTADO"
+        }
+
+        return when {
+            tieneEntregasPendientes && tienePrestamosActivos ->
+                "Tienes entregas pendientes por confirmar y préstamos activos en tu comunidad actual. Complétalos o cancélalos antes de cambiar de comunidad."
+            tieneEntregasPendientes ->
+                "Tienes artículos pendientes de entrega (en curso) en tu comunidad actual. Confirma el PIN o cancela la operación antes de cambiar de comunidad."
+            tienePrestamosActivos ->
+                "Tienes préstamos activos en tu comunidad actual. Gestiona su devolución antes de cambiar de comunidad."
+            todosImplicados.any { it.getString("estado") in estadosBloqueantes } ->
+                "Tienes operaciones abiertas en el mercadillo de tu comunidad actual."
+            else -> null
+        }
+    }
+
+    /**
+     * Elimina los productos (sin tratos abiertos) y publicaciones que [usuarioUid]
+     * tenía en [comunidadId] tras completarse su traslado a otra comunidad.
+     */
+    private suspend fun limpiarContenidoVecinoEnComunidad(
+        comunidadId: String,
+        usuarioUid: String
+    ) {
+        if (comunidadId.isBlank() || usuarioUid.isBlank()) return
+
+        try {
+            val comRef = db.collection(COLECCION_COMUNIDADES).document(comunidadId)
+            val productosRef = comRef.collection("productos")
+            val publicacionesRef = comRef.collection("publicaciones")
+
+            val productosPropios = (
+                    productosRef.whereEqualTo("vendedorUid", usuarioUid).get().await().documents +
+                            productosRef.whereEqualTo("autorUid", usuarioUid).get().await().documents
+                    ).distinctBy { it.id }
+                .filter { doc ->
+                    val estado = doc.getString("estado").orEmpty()
+                    estado != "EN_ENTREGA" && estado != "PRESTADO"
+                }
+
+            val publicacionesPropias = publicacionesRef
+                .whereEqualTo("autorUid", usuarioUid)
+                .get()
+                .await()
+                .documents
+
+            if (productosPropios.isEmpty() && publicacionesPropias.isEmpty()) return
+
+            val batch = db.batch()
+            productosPropios.forEach { batch.delete(it.reference) }
+            publicacionesPropias.forEach { batch.delete(it.reference) }
+            batch.commit().await()
+        } catch (_: Exception) {
+            // El respaldo en MainActivity.kt completará el borrado si las reglas de Firestore requieren autoría directa
         }
     }
 

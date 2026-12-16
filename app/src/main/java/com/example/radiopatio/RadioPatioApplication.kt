@@ -14,6 +14,7 @@ import com.example.radiopatio.marketplace.data.MercadilloRepository
 import com.example.radiopatio.notificacion.NotificacionesSistema
 import com.example.radiopatio.notificacion.data.NotificacionesRepository
 import com.example.radiopatio.notificacion.worker.ComprobarNotificacionesWorker
+import com.example.radiopatio.publicacion.data.PublicacionRepository
 import com.example.radiopatio.usuarios.UserRepository
 import java.util.concurrent.TimeUnit
 
@@ -47,6 +48,10 @@ class RadioPatioApplication : Application() {
 
     val notificacionesRepository: NotificacionesRepository by lazy {
         NotificacionesRepository()
+    }
+
+    val publicacionRepository: PublicacionRepository by lazy {
+        PublicacionRepository()
     }
 
     override fun onCreate() {

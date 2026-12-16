@@ -210,6 +210,35 @@ class PublicacionRepository {
     }
 
     /**
+     * Elimina todas las publicaciones creadas por [usuarioUid] en [comunidadId].
+     */
+    suspend fun eliminarPublicacionesDeUsuarioEnComunidad(
+        comunidadId: String,
+        usuarioUid: String
+    ): Result<Unit> {
+        if (comunidadId.isBlank() || usuarioUid.isBlank()) {
+            return Result.success(Unit)
+        }
+
+        return try {
+            val docs = coleccionPublicaciones(comunidadId)
+                .whereEqualTo("autorUid", usuarioUid)
+                .get()
+                .await()
+                .documents
+
+            if (docs.isNotEmpty()) {
+                val batch = db.batch()
+                docs.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Da o quita el me gusta del usuario en la publicación
      */
     suspend fun toggleMeGusta(
