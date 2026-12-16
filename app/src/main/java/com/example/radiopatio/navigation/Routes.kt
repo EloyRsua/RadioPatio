@@ -60,3 +60,6 @@ object ChatDirecto
 
 @Serializable
 object MisFavoritos
+
+@Serializable
+object MisCompras

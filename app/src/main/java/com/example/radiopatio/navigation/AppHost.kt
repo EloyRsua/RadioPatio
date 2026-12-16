@@ -25,12 +25,13 @@ import com.example.radiopatio.eventos.ui.CalendarioEventosScreen
 import com.example.radiopatio.informacionUsuario.ui.PerfilUsuarioScreen
 import com.example.radiopatio.marketplace.ui.crearProducto.CrearProductoScreen
 import com.example.radiopatio.marketplace.ui.detalleProducto.DetalleProductoScreen
+import com.example.radiopatio.marketplace.ui.misCompras.MisComprasScreen
 import com.example.radiopatio.marketplace.ui.principal.MercadilloScreen
 import com.example.radiopatio.marketplace.ui.misFavoritos.MisFavoritosScreen
 import com.example.radiopatio.mensajeria.ui.ChatScreen
 import com.example.radiopatio.mensajeria.ui.ChatViewModel
 import com.example.radiopatio.mensajeria.ui.ChatViewModelFactory
-import com.example.radiopatio.misProductos.MisProductosScreen
+import com.example.radiopatio.marketplace.ui.misProductos.MisProductosScreen
 import com.example.radiopatio.notificacion.ui.NotificacionesScreen
 import com.example.radiopatio.publicacion.ui.PaginaPrincipal
 import com.example.radiopatio.publicacion.ui.PantallaCrearPublicacion
@@ -392,6 +393,9 @@ fun AppNavHost(
                     },
                     onIrAMisFavoritos = {
                         navController.navigate(MisFavoritos)
+                    },
+                    onIrAMisCompras = {
+                        navController.navigate(MisCompras)
                     }
                 )
             }
@@ -409,6 +413,15 @@ fun AppNavHost(
 
             composable<MisFavoritos> {
                 MisFavoritosScreen(
+                    onVolver = { navController.popBackStack() },
+                    onProductoClick = { firestoreId ->
+                        navController.navigate(DetalleProducto(firestoreId))
+                    }
+                )
+            }
+
+            composable<MisCompras> {
+                MisComprasScreen(
                     onVolver = { navController.popBackStack() },
                     onProductoClick = { firestoreId ->
                         navController.navigate(DetalleProducto(firestoreId))

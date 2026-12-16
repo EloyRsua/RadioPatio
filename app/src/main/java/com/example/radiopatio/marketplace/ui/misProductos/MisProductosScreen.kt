@@ -1,4 +1,4 @@
-package com.example.radiopatio.misProductos
+package com.example.radiopatio.marketplace.ui.misProductos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
