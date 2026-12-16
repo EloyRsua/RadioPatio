@@ -40,14 +40,27 @@ class MisFavoritosViewModel(
         get() = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     init {
-        observarUsuarioActual()
         observarFavoritos()
+        observarUsuarioYSincronizar()
     }
 
-    private fun observarUsuarioActual() {
+    private fun observarUsuarioYSincronizar() {
         viewModelScope.launch {
             userRepository.observarUsuarioActual().collect { usuario ->
+                val comId = usuario?.comunidadId.orEmpty()
                 uiState = uiState.copy(esAdmin = usuario?.esAdministradorFincas == true)
+
+                if (comId.isNotBlank()) {
+                    try {
+                        mercadilloRepository.actualizarProductos(comId)
+                    } catch (_: Exception) {
+                        // Si falla la red, se mantiene visible la caché local de Room
+                    } finally {
+                        uiState = uiState.copy(cargando = false)
+                    }
+                } else {
+                    uiState = uiState.copy(cargando = false)
+                }
             }
         }
     }

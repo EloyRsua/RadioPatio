@@ -45,7 +45,8 @@ fun MisProductosScreen(
 
     val viewModel: MisProductosViewModel = viewModel(
         factory = MisProductosViewModelFactory(
-            mercadilloRepository = app.mercadilloRepository
+            mercadilloRepository = app.mercadilloRepository,
+            userRepository = app.userRepository
         )
     )
 

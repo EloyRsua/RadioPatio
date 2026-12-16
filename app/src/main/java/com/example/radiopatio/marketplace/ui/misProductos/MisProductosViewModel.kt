@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.radiopatio.marketplace.data.MercadilloRepository
 import com.example.radiopatio.marketplace.model.Producto
+import com.example.radiopatio.usuarios.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 /**
@@ -30,21 +31,23 @@ data class MisProductosUiState(
  * Factoría para inyectar dependencias en MisProductosViewModel.
  */
 class MisProductosViewModelFactory(
-    private val mercadilloRepository: MercadilloRepository
+    private val mercadilloRepository: MercadilloRepository,
+    private val userRepository: UserRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return MisProductosViewModel(mercadilloRepository) as T
+        return MisProductosViewModel(mercadilloRepository, userRepository) as T
     }
 }
 
 /**
  * ViewModel para gestionar los productos publicados por el usuario actual.
  * - Observa Room como Single Source of Truth reactivo.
- * - Delega el borrado de anuncios en MercadilloRepository.
+ * - Sincroniza con Firestore al iniciar para funcionar aunque no se haya abierto el Mercadillo antes.
  */
 class MisProductosViewModel(
-    private val mercadilloRepository: MercadilloRepository
+    private val mercadilloRepository: MercadilloRepository,
+    private val userRepository: UserRepository
 ) : ViewModel() {
 
     var uiState by mutableStateOf(MisProductosUiState())
@@ -55,6 +58,7 @@ class MisProductosViewModel(
 
     init {
         observarMisProductos()
+        sincronizarProductosComunidad()
     }
 
     fun onPestanaSeleccionada(indice: Int) {
@@ -81,6 +85,30 @@ class MisProductosViewModel(
             }
         }
 
+    }
+
+    /**
+     * Sincroniza Firestore -> Room al entrar directamente desde el perfil.
+     */
+    private fun sincronizarProductosComunidad() {
+        if (currentUid.isBlank()) return
+
+        viewModelScope.launch {
+            userRepository.observarUsuarioActual().collect { usuario ->
+                val comId = usuario?.comunidadId.orEmpty()
+                if (comId.isNotBlank()) {
+                    try {
+                        mercadilloRepository.actualizarProductos(comId)
+                    } catch (_: Exception) {
+                        // Si no hay conexión, se mantiene visible la caché local de Room
+                    } finally {
+                        uiState = uiState.copy(cargando = false)
+                    }
+                } else {
+                    uiState = uiState.copy(cargando = false)
+                }
+            }
+        }
     }
 
     /**

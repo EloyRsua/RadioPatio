@@ -19,6 +19,9 @@ enum class FiltroMisCompras(val etiqueta: String){
     FINALIZADAS("Finalizadas")
 }
 
+/**
+ * UIState inmutable para la pantalla de Mis Compras
+ */
 data class MisComprasUiState(
     val compras: List<Producto> = emptyList(),
     val filtroSeleccionado: FiltroMisCompras = FiltroMisCompras.TODAS,
@@ -37,6 +40,9 @@ data class MisComprasUiState(
         }
 }
 
+/**
+ * Factoría para inyectar dependencias en MisComprasViewModel.
+ */
 class MisComprasViewModelFactory(
     private val mercadilloRepository: MercadilloRepository,
     private val userRepository: UserRepository
@@ -50,6 +56,9 @@ class MisComprasViewModelFactory(
     }
 }
 
+/**
+ * ViewModel para gestionar los productos comprados por el usuario actual.
+ */
 class MisComprasViewModel(
     private val mercadilloRepository: MercadilloRepository,
     private val userRepository: UserRepository
