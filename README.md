@@ -1,4 +1,4 @@
-# 🏘️ RadioPatio — La red social de tu barrio
+# 🏘️ RadioPatio - La red social de tu barrio
 
 > *"La red social de tu barrio"*
 
