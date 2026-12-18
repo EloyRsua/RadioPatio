@@ -83,6 +83,55 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // Limpia caché local y elimina productos/publicaciones de la comunidad anterior al cambiar de comunidad
+            LaunchedEffect(Unit) {
+                var uidPrevio = ""
+                var comunidadPreviaId = ""
+
+                app.userRepository.observarUsuarioActual().collect { usuario ->
+                    val uidActualObs = usuario?.uid.orEmpty()
+                    val nuevaComunidadId = usuario?.comunidadId.orEmpty()
+                    val esAdmin = usuario?.esAdministradorFincas == true
+
+                    // Si cambia de cuenta en el mismo dispositivo, limpiamos la caché local de productos
+                    if (uidPrevio.isNotBlank() && uidActualObs != uidPrevio) {
+                        app.mercadilloRepository.limpiarCacheLocal()
+                        comunidadPreviaId = ""
+                    }
+
+                    // Si el mismo usuario cambia de una comunidad a otra
+                    if (uidActualObs.isNotBlank() &&
+                        uidActualObs == uidPrevio &&
+                        comunidadPreviaId.isNotBlank() &&
+                        comunidadPreviaId != nuevaComunidadId
+                    ) {
+                        val comSalienteId = comunidadPreviaId
+
+                        // 1. Vaciar caché local de Room de la comunidad anterior
+                        app.mercadilloRepository.limpiarCacheLocal()
+                        app.database.publicacionDao().eliminarPorComunidad(comSalienteId)
+
+                        // 2. Si es vecino (no admin), borrar en Firestore sus productos
+                        //    y publicaciones de la comunidad anterior (y liberar sus reservas pendientes)
+                        if (!esAdmin) {
+                            app.mercadilloRepository.eliminarProductosDeUsuarioEnComunidad(
+                                comunidadId = comSalienteId,
+                                usuarioUid = uidActualObs
+                            )
+                            app.publicacionRepository.eliminarPublicacionesDeUsuarioEnComunidad(
+                                comunidadId = comSalienteId,
+                                usuarioUid = uidActualObs
+                            )
+                        }
+                    }
+
+                    uidPrevio = uidActualObs
+                    if (uidActualObs.isNotBlank()) {
+                        comunidadPreviaId = nuevaComunidadId
+                    }
+                }
+            }
+
             val navController = rememberNavController()
 
             val entradaPilaNavegacion = navController.currentBackStackEntryAsState()

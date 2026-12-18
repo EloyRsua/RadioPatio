@@ -43,13 +43,15 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.radiopatio.informacionUsuario.model.ROL_VECINO
 import com.example.radiopatio.informacionUsuario.model.Usuario
 import com.example.radiopatio.notificacion.NotificacionesSistema
+import androidx.compose.material.icons.outlined.ShoppingBag
 
 @Composable
 fun PerfilUsuarioScreen(
     onVolver: () -> Unit = {},
     onCerrarSesion: () -> Unit = {},
     onIrAMisProductos: () -> Unit = {},
-    onIrAMisFavoritos: () -> Unit = {}
+    onIrAMisFavoritos: () -> Unit = {},
+    onIrAMisCompras: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val comunidadRepository = remember { ComunidadRepository() }
@@ -88,7 +90,8 @@ fun PerfilUsuarioScreen(
                 Toast.makeText(context, "Foto de perfil actualizada", Toast.LENGTH_SHORT).show()
             }
         },
-        onIrAMisFavoritos = onIrAMisFavoritos
+        onIrAMisFavoritos = onIrAMisFavoritos,
+        onIrAMisCompras = onIrAMisCompras
     )
 }
 
@@ -103,7 +106,8 @@ fun PerfilUsuarioContent(
     onCerrarSesion: () -> Unit = {},
     onIrAMisProductos: () -> Unit = {},
     onGuardarFotoPerfil: (String) -> Unit = {},
-    onIrAMisFavoritos: () -> Unit = {}
+    onIrAMisFavoritos: () -> Unit = {},
+    onIrAMisCompras: () -> Unit = {}
 ) {
     val usuarioActual = usuario ?: Usuario(
         nombre = "Vecino Registrado",
@@ -469,6 +473,55 @@ fun PerfilUsuarioContent(
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Botón: "Mis Compras"
+                    Card(
+                        onClick = onIrAMisCompras,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 18.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ShoppingBag,
+                                    contentDescription = null,
+                                    tint = AzulPrincipal
+                                )
+                                Column {
+                                    Text(
+                                        text = "Mis Compras",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextoPrincipal
+                                    )
+                                    Text(
+                                        text = "Consulta tus compras y préstamos",
+                                        fontSize = 12.sp,
+                                        color = TextoSecundario
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                contentDescription = "Ir a mis compras",
+                                tint = TextoSecundario,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Botón Cerrar Sesión
@@ -509,7 +562,8 @@ fun PerfilUsuarioContentPreview() {
                 telefono = "600123456"
             ),
             nombreComunidad = "Residencial Montecerrao",
-            cargando = false
+            cargando = false,
+
         )
     }
 }

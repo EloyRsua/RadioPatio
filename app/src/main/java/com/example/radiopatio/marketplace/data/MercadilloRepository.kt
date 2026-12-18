@@ -221,6 +221,47 @@ class MercadilloRepository(
     }
 
     /**
+     * Vacía la caché local de productos en Room (útil al salir o cambiar de comunidad).
+     */
+    suspend fun limpiarCacheLocal(){
+        productoDao.eliminarTodos()
+    }
+
+    /**
+     * Elimina todos los productos publicados por [usuarioUid] en [comunidadId]
+     * y libera las reservas que tuviera en curso.
+     */
+    suspend fun eliminarProductosDeUsuarioEnComunidad(
+        comunidadId: String,
+        usuarioUid: String
+    ): Result<Unit> {
+        if (comunidadId.isBlank() || usuarioUid.isBlank()) {
+            return Result.success(Unit)
+        }
+
+        return try {
+            val colRef = coleccionProductos(comunidadId)
+            val propios = (
+                    colRef.whereEqualTo("vendedorUid", usuarioUid).get().await().documents +
+                            colRef.whereEqualTo("autorUid", usuarioUid).get().await().documents
+                    ).distinctBy { it.id }
+                .filter { doc ->
+                    val estado = doc.getString("estado").orEmpty()
+                    estado != EstadoProducto.EN_ENTREGA.name && estado != EstadoProducto.PRESTADO.name
+                }
+
+            if (propios.isNotEmpty()) {
+                val batch = db.batch()
+                propios.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Añade o quita el producto de los favoritos del usuario en la BD
      */
     suspend fun toggleMeGustaProducto(

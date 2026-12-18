@@ -147,6 +147,36 @@ fun TarjetaProducto(
                         )
                     }
                 }
+                producto.estado == EstadoProducto.VENDIDO -> {
+                    Surface(
+                        color = AzulPrincipal,
+                        shape = RoundedCornerShape(bottomEnd = 8.dp),
+                        modifier = Modifier.align(Alignment.TopStart)
+                    ) {
+                        Text(
+                            text = "COMPRADO",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                producto.estado == EstadoProducto.DEVUELTO -> {
+                    Surface(
+                        color = Color(0xFF475569),
+                        shape = RoundedCornerShape(bottomEnd = 8.dp),
+                        modifier = Modifier.align(Alignment.TopStart)
+                    ) {
+                        Text(
+                            text = "DEVUELTO",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
                 esMiProducto -> {
                     Surface(
                         color = AzulPrincipal,
