@@ -3,15 +3,19 @@ package com.example.radiopatio.marketplace.ui.detalleProducto
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -36,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.radiopatio.RadioPatioApplication
@@ -153,6 +159,8 @@ fun DetalleProductoContent(
 ) {
     var mostrarDialogoConfirmarCompra by remember { mutableStateOf(false) }
     var mostrarDialogoEliminar by remember { mutableStateOf(false) }
+    // Índice de la foto abierta en el visor a pantalla completa; null si está cerrado
+    var indiceFotoAmpliada by remember { mutableStateOf<Int?>(null) }
 
     val fechaCreacionProducto = uiState.producto?.fechaCreacion ?: 0L
     var ahoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -285,7 +293,8 @@ fun DetalleProductoContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        items(producto.fotos) { fotoUrl ->
+                        // Se usa itemsIndexed para abrir el visor exactamente en la foto pulsada
+                        itemsIndexed(producto.fotos) { index, fotoUrl ->
                             AsyncImage(
                                 model = fotoUrl,
                                 contentDescription = producto.titulo,
@@ -294,6 +303,7 @@ fun DetalleProductoContent(
                                     .fillMaxHeight()
                                     .width(260.dp)
                                     .clip(RoundedCornerShape(12.dp))
+                                    .clickable { indiceFotoAmpliada = index }
                             )
                         }
                     }
@@ -840,6 +850,17 @@ fun DetalleProductoContent(
         }
     }
 
+    // Muestra el diálogo de imagen ampliada si hay un índice activo y fotos disponibles
+    val fotoIndice = indiceFotoAmpliada
+    val fotosActuales = uiState.producto?.fotos.orEmpty()
+    if (fotoIndice != null && fotosActuales.isNotEmpty()) {
+        VisorImagenDialog(
+            imagenes = fotosActuales,
+            indiceInicial = fotoIndice.coerceIn(0, fotosActuales.lastIndex),
+            onDismiss = { indiceFotoAmpliada = null }
+        )
+    }
+
     if (mostrarDialogoConfirmarCompra) {
         val plazo = uiState.producto?.plazoDiasEntrega ?: 7
         AlertDialog(
@@ -907,6 +928,74 @@ fun DetalleProductoContent(
                 }
             }
         )
+    }
+}
+
+/**
+ * Visor a pantalla completa con desplazamiento horizontal para ver las fotos del artículo.
+ */
+@Composable
+private fun VisorImagenDialog(
+    imagenes: List<String>,
+    indiceInicial: Int,
+    onDismiss: () -> Unit
+) {
+    val pagerState = rememberPagerState(initialPage = indiceInicial) { imagenes.size }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                AsyncImage(
+                    model = imagenes[page],
+                    contentDescription = "Imagen ${page + 1} de ${imagenes.size}",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // Contador superior solo cuando el artículo tiene más de una foto
+            if (imagenes.size > 1) {
+                Surface(
+                    color = Color.Black.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 20.dp)
+                ) {
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${imagenes.size}",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            // Botón para cerrar el visor y volver al detalle
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Cerrar visor",
+                    tint = Color.White
+                )
+            }
+        }
     }
 }
 

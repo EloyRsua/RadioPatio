@@ -65,6 +65,10 @@ class CrearProductoViewModel(
     private val userRepository: UserRepository
 ) : ViewModel() {
 
+    companion object {
+        const val MAX_FOTOS = 10
+    }
+
     var uiState by mutableStateOf(CrearProductoUiState())
         private set
 
@@ -105,7 +109,38 @@ class CrearProductoViewModel(
     }
 
     fun agregarFoto(uri: Uri) {
-        uiState = uiState.copy(fotosUris = uiState.fotosUris + uri)
+        agregarFotos(listOf(uri))
+    }
+
+    // Añade varias fotos respetando el límite de 10 y evitando duplicados exactos
+    fun agregarFotos(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val actuales = uiState.fotosUris
+        val huecos = (MAX_FOTOS - actuales.size).coerceAtLeast(0)
+        if (huecos == 0) {
+            uiState = uiState.copy(errorMensaje = "Solo puedes añadir hasta $MAX_FOTOS fotos por anuncio.")
+            return
+        }
+
+        val candidatas = uris
+            .distinct()
+            .filterNot { nueva -> actuales.any { it.toString() == nueva.toString() } }
+
+        val aceptadas = candidatas.take(huecos)
+        val recortadas = candidatas.size > aceptadas.size
+
+        if (aceptadas.isNotEmpty()) {
+            uiState = uiState.copy(
+                fotosUris = actuales + aceptadas,
+                errorMensaje = if (recortadas) {
+                    "Se han añadido ${aceptadas.size} fotos (máximo $MAX_FOTOS por anuncio)."
+                } else {
+                    null
+                }
+            )
+        } else if (recortadas) {
+            uiState = uiState.copy(errorMensaje = "Solo puedes añadir hasta $MAX_FOTOS fotos por anuncio.")
+        }
     }
 
     fun eliminarFoto(uri: Uri) {
@@ -175,6 +210,7 @@ class CrearProductoViewModel(
                 diasPrestamo = diasInt
             )
 
+            // MercadilloRepository.crearProducto se encarga de subir cada Uri de fotos a Cloudinary
             mercadilloRepository.crearProducto(
                 producto = nuevoProducto,
                 comunidadId = comId,
@@ -193,4 +229,3 @@ class CrearProductoViewModel(
         }
     }
 }
-
