@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,6 +40,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.radiopatio.RadioPatioApplication
 import com.example.radiopatio.marketplace.model.CategoriaProducto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Colores oficiales de RadioPatio
 private val AzulPrincipal = Color(0xFF133E54)
@@ -50,7 +54,7 @@ private val BordeSuave = Color(0xFFE2E8F0)
 @Composable
 fun CrearProductoScreen(
     onVolver: () -> Unit
-){
+) {
     val context = LocalContext.current
     val app = context.applicationContext as RadioPatioApplication
 
@@ -84,6 +88,7 @@ fun CrearProductoScreen(
         onColorChange = viewModel::onColorChange,
         onEstadoUsoChange = viewModel::onEstadoUsoChange,
         onAgregarFoto = viewModel::agregarFoto,
+        onAgregarFotos = viewModel::agregarFotos,
         onEliminarFoto = viewModel::eliminarFoto,
         onPublicarClick = {
             viewModel.publicarProducto(context = context, onSuccess = onVolver)
@@ -106,17 +111,27 @@ fun CrearProductoContent(
     onColorChange: (String) -> Unit = {},
     onEstadoUsoChange: (String) -> Unit = {},
     onAgregarFoto: (Uri) -> Unit = {},
+    onAgregarFotos: (List<Uri>) -> Unit = {},
     onEliminarFoto: (Uri) -> Unit = {},
     onPublicarClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var menuCategoriasExpandido by remember { mutableStateOf(false) }
 
-    val galleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            onAgregarFoto(copiarUriACache(context, uri))
+    val maxFotos = CrearProductoViewModel.MAX_FOTOS
+    val huecosRestantes = (maxFotos - uiState.fotosUris.size).coerceAtLeast(0)
+
+    // Selector múltiple de galería (hasta MAX_FOTOS) con copia en IO para no bloquear la UI
+    val multiGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = maxFotos)
+    ) { uris: List<Uri> ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            val copias = withContext(Dispatchers.IO) {
+                uris.take(huecosRestantes).map { uri -> copiarUriACache(context, uri) }
+            }
+            onAgregarFotos(copias)
         }
     }
 
@@ -124,7 +139,12 @@ fun CrearProductoContent(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
-            onAgregarFoto(guardarBitmapEnCache(context, bitmap))
+            scope.launch {
+                val uriCache = withContext(Dispatchers.IO) {
+                    guardarBitmapEnCache(context, bitmap)
+                }
+                onAgregarFoto(uriCache)
+            }
         }
     }
 
@@ -190,16 +210,22 @@ fun CrearProductoContent(
             Text("Fotos del producto", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextoPrincipal)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
-                    onClick = { galleryLauncher.launch("image/*") },
+                    onClick = {
+                        multiGalleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    enabled = huecosRestantes > 0,
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulPrincipal)
                 ) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Galería")
+                    Text("Galería (${uiState.fotosUris.size}/$maxFotos)")
                 }
                 OutlinedButton(
                     onClick = { cameraLauncher.launch(null) },
+                    enabled = huecosRestantes > 0,
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = AzulPrincipal)
                 ) {
