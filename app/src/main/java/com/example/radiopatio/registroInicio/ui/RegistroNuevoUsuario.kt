@@ -325,10 +325,11 @@ fun RegistroNuevoUsuario(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // Texto orientativo con los requisitos mínimos de seguridad para cuentas nuevas
                 CampoEntradaTexto(
                     value = password,
                     onValueChange = { password = it },
-                    placeholder = "Contraseña (mín. 6 caracteres)",
+                    placeholder = "Contraseña (mín. 8, mayús., minús., nº y símbolo)",
                     icono = Icons.Outlined.Lock,
                     keyboardType = KeyboardType.Password,
                     isPassword = true,
@@ -408,8 +409,10 @@ fun RegistroNuevoUsuario(
                         Toast.makeText(context, "Por favor, introduce un correo electrónico válido", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    if (passLimpia.length < 6) {
-                        Toast.makeText(context, "La contraseña debe tener al menos 6 caracteres", Toast.LENGTH_SHORT).show()
+                    // Bloquea el registro si la contraseña no cumple la política reforzada antes de llamar al ViewModel
+                    val errorPassword = validarPasswordFuerte(passLimpia)
+                    if (errorPassword != null) {
+                        Toast.makeText(context, errorPassword, Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     if (passLimpia != confirmPassLimpia) {

@@ -37,6 +37,19 @@ class AutenticarViewModelFactory(
     }
 }
 
+/**
+ * Valida contraseñas para cuentas nuevas o cambios de contraseña.
+ * Devuelve null si es válida o el motivo concreto si falla.
+ */
+fun validarPasswordFuerte(password: String): String? {
+    if (password.length < 8) return "La contraseña debe tener al menos 8 caracteres"
+    if (!password.any { it.isUpperCase() }) return "La contraseña debe incluir al menos una mayúscula"
+    if (!password.any { it.isLowerCase() }) return "La contraseña debe incluir al menos una minúscula"
+    if (!password.any { it.isDigit() }) return "La contraseña debe incluir al menos un número"
+    if (password.none { !it.isLetterOrDigit() }) return "La contraseña debe incluir al menos un carácter especial"
+    return null
+}
+
 class AutenticarViewModel(
     private val userRepository: UserRepository,
     private val comunidadRepository: ComunidadRepository
@@ -123,6 +136,13 @@ class AutenticarViewModel(
     ) {
         val esAdmin = uiState.esAdministrador
         val datosComunidad = uiState.datosComunidad
+
+        // Validación solo para cuentas nuevas (el login mantiene compatibilidad con 6 chars)
+        val errorPassword = validarPasswordFuerte(pass.trim())
+        if (errorPassword != null) {
+            uiState = uiState.copy(errorMensaje = errorPassword)
+            return
+        }
 
         uiState = uiState.copy(cargando = true, errorMensaje = null)
 
